@@ -1,41 +1,37 @@
+
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080b08">
-<meta name="description" content="R.A.A Reels helps you download accessible public Instagram Reels and save status media already available on your device.">
+<meta name="description" content="R.A.A Reels media tools for content you own or have permission to download.">
 <title>R.A.A Reels</title>
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:dark;--bg:#080b08;--panel:#111711;--line:#263329;--green:#7dff72;--muted:#aab5aa}
+:root{color-scheme:dark;--bg:#080b08;--line:#263329;--green:#7dff72;--muted:#aab5aa}
 body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding:22px 14px 36px}
 main{width:100%;max-width:520px;margin:0 auto}
 header{text-align:center;margin:8px 0 22px}
 .logo{width:82px;height:82px;object-fit:contain;border-radius:50%;border:1px solid #315b34;box-shadow:0 0 22px #43ff5a22}
-h1{font-size:27px;margin:12px 0 5px;letter-spacing:.4px}
+h1{font-size:27px;margin:12px 0 5px}
 .tagline{color:var(--muted);font-size:13px;margin:0}
 .card{background:linear-gradient(160deg,#121a13,#0d120e);border:1px solid var(--line);border-radius:18px;padding:19px;margin:14px 0;box-shadow:0 12px 35px #0005}
 h2{font-size:19px;margin:0 0 7px}
-.desc{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 15px}
-input[type=url]{width:100%;padding:14px;border-radius:11px;border:1px solid #354338;background:#080d09;color:white;font-size:15px;outline:none}
-input:focus{border-color:var(--green);box-shadow:0 0 0 2px #7dff7222}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
-button,.file-label{border:0;border-radius:11px;padding:13px 15px;font-size:14px;font-weight:700;cursor:pointer;text-align:center}
+.desc,.note{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 15px}
+.note{font-size:12px;margin:13px 0 0}
+input[type=url],select{width:100%;padding:14px;border-radius:11px;border:1px solid #354338;background:#080d09;color:white;font-size:15px;outline:none}
+input:focus,select:focus{border-color:var(--green)}
+label{display:block;font-size:12px;color:#cbd8cb;margin:13px 0 6px}
+.actions{display:flex;gap:9px;margin-top:12px}
+button{border:0;border-radius:11px;padding:13px 15px;font-size:14px;font-weight:700;cursor:pointer}
 .primary{background:var(--green);color:#071008;flex:1}
-.secondary,.file-label{background:#1c2a1e;color:#eaffea;border:1px solid #35543a}
+.secondary{background:#1c2a1e;color:#eaffea;border:1px solid #35543a;flex:1}
 button:disabled{opacity:.5;cursor:not-allowed}
 .status{font-size:13px;line-height:1.45;color:#d5e3d5;margin-top:13px;min-height:18px;overflow-wrap:anywhere}
 .status.error{color:#ff9b9b}.status.good{color:#9cff9c}
-.note{font-size:12px;color:#9eaa9f;line-height:1.55;margin:13px 0 0}
-.file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0)}
-.file-label{display:block;width:100%;margin-top:5px}
-.preview{display:none;width:100%;max-height:340px;object-fit:contain;background:#050705;border:1px solid var(--line);border-radius:12px;margin-top:14px}
-.preview.show{display:block}
-.file-name{font-size:12px;color:#d2dfd2;margin-top:10px;overflow-wrap:anywhere}
 footer{text-align:center;color:#778378;font-size:11px;margin-top:24px}
-a{color:var(--green)}
-@media(max-width:360px){.card{padding:15px}.actions button{width:100%}}
+@media(max-width:360px){.card{padding:15px}.actions{flex-direction:column}}
 </style>
 </head>
 <body>
@@ -45,132 +41,90 @@ a{color:var(--green)}
 <h1>R.A.A Reels</h1>
 <p class="tagline">Simple downloads. Privacy matters.</p>
 </header>
-<section class="card" aria-labelledby="insta-title">
-<h2 id="insta-title">Instagram Reel Downloader</h2>
-<p class="desc">Paste a public Instagram Reel or post link that is accessible without signing in.</p>
-<input id="reelUrl" type="url" inputmode="url" placeholder="Paste Instagram Reel URL" autocomplete="url">
+
+<section class="card">
+<h2>Instagram Reel Downloader</h2>
+<p class="desc">Paste a public Reel or post URL. Choose video or audio.</p>
+<input id="igUrl" type="url" inputmode="url" placeholder="Paste Instagram Reel URL">
+<label for="igQuality">Video quality (when available)</label>
+<select id="igQuality">
+<option value="144">144p</option><option value="240">240p</option><option value="360">360p</option>
+<option value="480">480p</option><option value="720">720p HD</option><option value="1080" selected>1080p Full HD</option>
+<option value="1440">1440p 2K</option><option value="2160">2160p 4K</option><option value="4320">4320p 8K</option>
+</select>
+<label for="igAudio">Audio quality (MP3)</label>
+<select id="igAudio">
+<option value="64">64 kbps</option><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option>
+</select>
 <div class="actions">
-<button class="secondary" id="checkBtn" type="button">Check Link</button>
-<button class="primary" id="downloadBtn" type="button">Download Reel</button>
+<button class="primary" id="igVideoBtn" type="button">Download Video</button>
+<button class="secondary" id="igAudioBtn" type="button">Download Audio</button>
 </div>
+<div id="igStatus" class="status" role="status" aria-live="polite"></div>
+<p class="note">Only content accessible without signing in or bypassing restrictions is supported. Download only content you own or have permission to save.</p>
+</section>
+
+<section class="card">
+<h2>YouTube Downloader</h2>
+<p class="desc">Paste a YouTube video URL. Available formats depend on the source.</p>
+<input id="ytUrl" type="url" inputmode="url" placeholder="Paste YouTube video URL">
+<label for="ytQuality">Video quality</label>
+<select id="ytQuality">
+<option value="144">144p</option><option value="240">240p</option><option value="360">360p</option>
+<option value="480">480p</option><option value="720">720p HD</option><option value="1080" selected>1080p Full HD</option>
+<option value="1440">1440p 2K</option><option value="2160">2160p 4K</option><option value="4320">4320p 8K</option>
+</select>
+<label for="ytAudio">Audio quality (MP3)</label>
+<select id="ytAudio">
+<option value="64">64 kbps</option><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option>
+</select>
 <div class="actions">
-<button class="secondary" id="openBtn" type="button" style="width:100%">Open Instagram</button>
+<button class="primary" id="ytVideoBtn" type="button">Download Video</button>
+<button class="secondary" id="ytAudioBtn" type="button">Download Audio</button>
 </div>
-<div id="reelStatus" class="status" role="status" aria-live="polite"></div>
-<p class="note">Only public content that Instagram makes accessible without login or bypassing restrictions is supported. Download only content you own or have permission to save.</p>
+<div id="ytStatus" class="status" role="status" aria-live="polite"></div>
+<p class="note">Use only your own videos or videos you have permission to download. Private, login-gated, DRM-protected, or restricted content is not supported. This service does not sign in or bypass access restrictions.</p>
 </section>
-<section class="card" aria-labelledby="wa-title">
-<h2 id="wa-title">WhatsApp Status Saver</h2>
-<p class="desc">Save a status photo or video you have already viewed, if that media is accessible in your phone's file picker.</p>
-<input class="file-input" id="statusFile" type="file" accept="image/*,video/*">
-<label class="file-label" for="statusFile">Select Status from Phone</label>
-<div id="fileName" class="file-name">No file selected</div>
-<img id="imagePreview" class="preview" alt="Selected status preview">
-<video id="videoPreview" class="preview" controls playsinline></video>
-<button id="saveStatusBtn" class="primary" type="button" disabled style="width:100%;margin-top:13px">Download Status</button>
-<div id="waStatus" class="status" role="status" aria-live="polite"></div>
-<p class="note">This feature does not read WhatsApp automatically and does not upload your selected file to our server. If the status file is hidden or unavailable in the picker, use your phone's Files app to copy an accessible status file to Downloads first. Save only media you have permission to keep.</p>
-</section>
-<footer>R.A.A Reels · Privacy-first tools</footer>
+<footer>R.A.A Reels · Temporary processing only</footer>
 </main>
 <script>
-const $ = (id) => document.getElementById(id);
-function validReel(raw){
+const $=id=>document.getElementById(id);
+function validInstagram(raw){
+  try{const u=new URL(raw);return u.protocol==="https:"&&["instagram.com","www.instagram.com"].includes(u.hostname)&&/^\/(reel|reels|p)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)}catch{return false}
+}
+function validYouTube(raw){
+  try{const u=new URL(raw);if(u.protocol!=="https:"||!["youtube.com","www.youtube.com","m.youtube.com","youtu.be","www.youtu.be"].includes(u.hostname))return false;return (["youtu.be","www.youtu.be"].includes(u.hostname)&&!!u.pathname.slice(1))||u.pathname==="/watch"||/^\/(shorts|embed|live)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)}catch{return false}
+}
+async function download({url,endpoint,mediaType,quality,bitrate,statusId,buttonId}){
+  const status=$(statusId),button=$(buttonId);
+  button.disabled=true;status.className="status";status.textContent="Preparing your download…";
   try{
-    const u = new URL(raw);
-    return u.protocol === "https:" &&
-      ["instagram.com","www.instagram.com"].includes(u.hostname) &&
-      /^\/(reel|reels|p)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname);
-  }catch{return false}
+    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url,media_type:mediaType,quality:Number(quality),audio_bitrate:Number(bitrate)})});
+    if(!response.ok){let message="Download unavailable. Check the link and try again.";try{const data=await response.json();if(data.detail)message=data.detail}catch{}throw new Error(message)}
+    const blob=await response.blob();if(!blob.size)throw new Error("The returned file is empty.");
+    const objectUrl=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=objectUrl;a.download=mediaType==="audio"?"raa-audio.mp3":"raa-video.mp4";
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+    status.className="status good";status.textContent="Download started. Check your phone's Downloads folder.";
+  }catch(error){status.className="status error";status.textContent=error.message||"Download failed. Please try again."}
+  finally{button.disabled=false}
 }
-function reelMessage(message,type=""){
-  $("reelStatus").textContent=message;
-  $("reelStatus").className="status "+type;
-}
-$("checkBtn").addEventListener("click",()=>{
-  const value=$("reelUrl").value.trim();
-  if(!validReel(value)){reelMessage("Please enter a valid HTTPS Instagram Reel or post URL.","error");return}
-  reelMessage("Link format looks valid. Tap Download Reel to continue.","good");
+$("igVideoBtn").addEventListener("click",()=>{
+  const url=$("igUrl").value.trim();if(!validInstagram(url)){$("igStatus").className="status error";$("igStatus").textContent="Enter a valid HTTPS Instagram Reel or post URL.";return}
+  download({url,endpoint:"/api/download",mediaType:"video",quality:$("igQuality").value,bitrate:$("igAudio").value,statusId:"igStatus",buttonId:"igVideoBtn"});
 });
-$("openBtn").addEventListener("click",()=>{
-  window.open("https://www.instagram.com/","_blank","noopener,noreferrer");
+$("igAudioBtn").addEventListener("click",()=>{
+  const url=$("igUrl").value.trim();if(!validInstagram(url)){$("igStatus").className="status error";$("igStatus").textContent="Enter a valid HTTPS Instagram Reel or post URL.";return}
+  download({url,endpoint:"/api/download",mediaType:"audio",quality:$("igQuality").value,bitrate:$("igAudio").value,statusId:"igStatus",buttonId:"igAudioBtn"});
 });
-$("downloadBtn").addEventListener("click",async()=>{
-  const value=$("reelUrl").value.trim();
-  if(!validReel(value)){reelMessage("Please enter a valid HTTPS Instagram Reel or post URL.","error");return}
-  const button=$("downloadBtn");
-  button.disabled=true;
-  reelMessage("Preparing download… Please wait.");
-  try{
-    const response=await fetch("/api/download",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({url:value})
-    });
-    if(!response.ok){
-      let message="Instagram could not provide this Reel. It may be private, restricted, unavailable, or unsupported.";
-      try{const data=await response.json();if(data.detail)message=data.detail}catch{}
-      throw new Error(message);
-    }
-    const blob=await response.blob();
-    if(!blob.size)throw new Error("The downloaded file is empty. Please try again.");
-    const objectUrl=URL.createObjectURL(blob);
-    const a=document.createElement("a");
-    a.href=objectUrl;a.download="raa-instagram-reel.mp4";
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
-    reelMessage("Download started. Check your phone's Downloads folder.","good");
-  }catch(error){
-    reelMessage(error.message||"Download failed. Please try again.","error");
-  }finally{button.disabled=false}
+$("ytVideoBtn").addEventListener("click",()=>{
+  const url=$("ytUrl").value.trim();if(!validYouTube(url)){$("ytStatus").className="status error";$("ytStatus").textContent="Enter a valid HTTPS YouTube video URL.";return}
+  download({url,endpoint:"/api/youtube/download",mediaType:"video",quality:$("ytQuality").value,bitrate:$("ytAudio").value,statusId:"ytStatus",buttonId:"ytVideoBtn"});
 });
-let selectedFile=null, previewUrl=null;
-function clearPreview(){
-  $("imagePreview").classList.remove("show");
-  $("videoPreview").classList.remove("show");
-  $("imagePreview").removeAttribute("src");
-  $("videoPreview").pause();
-  $("videoPreview").removeAttribute("src");
-  $("videoPreview").load();
-  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
-}
-$("statusFile").addEventListener("change",()=>{
-  clearPreview();
-  selectedFile=$("statusFile").files && $("statusFile").files[0] || null;
-  $("saveStatusBtn").disabled=!selectedFile;
-  $("waStatus").textContent="";
-  if(!selectedFile){$("fileName").textContent="No file selected";return}
-  if(!(selectedFile.type.startsWith("image/")||selectedFile.type.startsWith("video/"))){
-    selectedFile=null;$("saveStatusBtn").disabled=true;
-    $("fileName").textContent="Unsupported file type";
-    $("waStatus").textContent="Choose an image or video file.";
-    $("waStatus").className="status error";
-    return;
-  }
-  $("fileName").textContent=selectedFile.name;
-  previewUrl=URL.createObjectURL(selectedFile);
-  if(selectedFile.type.startsWith("image/")){
-    $("imagePreview").src=previewUrl;
-    $("imagePreview").classList.add("show");
-  }else{
-    $("videoPreview").src=previewUrl;
-    $("videoPreview").classList.add("show");
-  }
-  $("waStatus").textContent="File selected. Tap Download Status to save it.";
-  $("waStatus").className="status good";
+$("ytAudioBtn").addEventListener("click",()=>{
+  const url=$("ytUrl").value.trim();if(!validYouTube(url)){$("ytStatus").className="status error";$("ytStatus").textContent="Enter a valid HTTPS YouTube video URL.";return}
+  download({url,endpoint:"/api/youtube/download",mediaType:"audio",quality:$("ytQuality").value,bitrate:$("ytAudio").value,statusId:"ytStatus",buttonId:"ytAudioBtn"});
 });
-$("saveStatusBtn").addEventListener("click",()=>{
-  if(!selectedFile)return;
-  const url=URL.createObjectURL(selectedFile);
-  const a=document.createElement("a");
-  const safeName=selectedFile.name.replace(/[^\w.\-() ]/g,"_").slice(0,120)||"whatsapp-status";
-  a.href=url;a.download=safeName;
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30000);
-  $("waStatus").textContent="Download started. Check your phone's Downloads folder.";
-  $("waStatus").className="status good";
-});
-window.addEventListener("pagehide",clearPreview);
 </script>
 </body>
 </html>
