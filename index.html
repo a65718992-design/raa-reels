@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -6,48 +5,208 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080b08">
 <title>R.A.A Reels</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080b08;color:white;font-family:Arial,sans-serif}
-main{max-width:480px;margin:auto;padding:35px 18px}
-h1{text-align:center;font-size:30px}
-.sub{text-align:center;color:#aaa;margin-bottom:25px}
-.card{background:#171d17;padding:20px;border-radius:18px;border:1px solid #303a30}
-label{display:block;margin-bottom:10px}
-input{width:100%;padding:15px;border-radius:10px;border:1px solid #555;background:#080b08;color:white;font-size:15px}
-button{padding:14px;border:0;border-radius:10px;font-weight:bold;cursor:pointer}
-.primary{width:100%;margin-top:12px;background:#b8ff35;color:#10150b}
-.secondary{background:#303830;color:white;flex:1}
-.actions{display:flex;gap:10px;margin-top:10px}
-.status{display:none;margin-top:15px;padding:12px;border-radius:10px;background:#303830;overflow-wrap:anywhere}
-.error{background:#512222;color:white}
-.success{background:#203d19;color:#d6ffb2}
-.note{font-size:12px;color:#aaa;line-height:1.6;margin-top:18px}
+
+body{
+ margin:0;
+ background:#080b08;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+
+main{
+ max-width:480px;
+ margin:auto;
+ padding:25px 18px;
+}
+
+.logo{
+ display:block;
+ width:220px;
+ max-width:85%;
+ height:auto;
+ margin:0 auto 12px;
+ border-radius:14px;
+}
+
+h1{
+ text-align:center;
+ font-size:30px;
+ margin:10px 0;
+}
+
+.sub{
+ text-align:center;
+ color:#aaa;
+ margin-bottom:25px;
+}
+
+.card{
+ background:#171d17;
+ padding:20px;
+ border-radius:18px;
+ border:1px solid #303a30;
+}
+
+label{
+ display:block;
+ margin-bottom:10px;
+}
+
+input{
+ width:100%;
+ padding:15px;
+ border-radius:10px;
+ border:1px solid #555;
+ background:#080b08;
+ color:white;
+ font-size:15px;
+}
+
+button{
+ padding:14px;
+ border:0;
+ border-radius:10px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
+button:disabled{
+ opacity:.6;
+ cursor:wait;
+}
+
+.primary{
+ width:100%;
+ margin-top:12px;
+ background:#b8ff35;
+ color:#10150b;
+}
+
+.secondary{
+ background:#303830;
+ color:white;
+ flex:1;
+}
+
+.actions{
+ display:flex;
+ gap:10px;
+ margin-top:10px;
+}
+
+.status{
+ display:none;
+ margin-top:15px;
+ padding:12px;
+ border-radius:10px;
+ background:#303830;
+ overflow-wrap:anywhere;
+}
+
+.error{
+ background:#512222;
+ color:white;
+}
+
+.success{
+ background:#203d19;
+ color:#d6ffb2;
+}
+
+.note{
+ font-size:12px;
+ color:#aaa;
+ line-height:1.6;
+ margin-top:18px;
+}
+
+footer{
+ text-align:center;
+ color:#777;
+ font-size:11px;
+ margin-top:22px;
+}
 </style>
 </head>
+
 <body>
+
 <main>
-<div style="text-align:center;color:#b8ff35;letter-spacing:5px">R . A . A</div>
+
+<img
+ src="/logo.png"
+ alt="R.A.A Reels Logo"
+ class="logo"
+>
+
 <h1>Reels Downloader</h1>
-<p class="sub">Simple · Dark · Ad-free · Privacy-first</p>
+
+<p class="sub">
+Simple · Dark · Ad-free · Privacy-first
+</p>
 
 <section class="card">
-<h3>Download a public Instagram Reel</h3>
-<label for="socialUrl">Instagram Reel URL</label>
-<input id="socialUrl" type="url" placeholder="Paste Instagram Reel URL">
 
-<button type="button" class="primary" id="downloadReel">Download Reel</button>
+<h3>Download a public Instagram Reel</h3>
+
+<label for="socialUrl">Instagram Reel URL</label>
+
+<input
+ id="socialUrl"
+ type="url"
+ placeholder="Paste Instagram Reel URL"
+>
+
+<button
+ type="button"
+ class="primary"
+ id="downloadReel"
+>
+Download Reel
+</button>
 
 <div class="actions">
-<button type="button" class="secondary" id="checkLink">Check Link</button>
-<button type="button" class="secondary" id="openLink">Open Instagram</button>
+
+<button
+ type="button"
+ class="secondary"
+ id="checkLink"
+>
+Check Link
+</button>
+
+<button
+ type="button"
+ class="secondary"
+ id="openLink"
+>
+Open Instagram
+</button>
+
 </div>
 
-<div id="status" class="status" role="status"></div>
+<div
+ id="status"
+ class="status"
+ role="status"
+ aria-live="polite"
+></div>
 
-<p class="note">Only public Reels accessible without login or bypassing restrictions are supported. Download only content you have permission to download. Private and restricted content is not supported.</p>
+<p class="note">
+Only public Reels accessible without login or bypassing restrictions are supported.
+Download only content you have permission to download.
+Private and restricted content is not supported.
+</p>
+
 </section>
-<footer style="text-align:center;color:#777;font-size:11px;margin-top:22px">R.A.A REELS · VERSION 3.1</footer>
+
+<footer>
+R.A.A REELS · VERSION 3.2
+</footer>
+
 </main>
 
 <script>
@@ -65,32 +224,55 @@ function validReel(value){
  try{
   const u=new URL(value.trim());
   const host=u.hostname.toLowerCase().replace(/^www\./,"");
-  if(u.protocol!=="https:" || host!=="instagram.com") return null;
-  if(!/^\/(reel|reels|p)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)) return null;
+
+  if(u.protocol!=="https:" || host!=="instagram.com")
+   return null;
+
+  if(!/^\/(reel|reels|p)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname))
+   return null;
+
   return u;
- }catch(e){return null;}
+
+ }catch(e){
+  return null;
+ }
 }
 
 document.getElementById("checkLink").addEventListener("click",function(){
+
  const u=validReel(input.value);
+
  if(u){
-  show("Link format is valid. Instagram access is not guaranteed.","success");
+  show(
+   "Link format is valid. Instagram access is not guaranteed.",
+   "success"
+  );
  }else{
-  show("Please enter a valid Instagram Reel URL.","error");
+  show(
+   "Please enter a valid Instagram Reel URL.",
+   "error"
+  );
  }
+
 });
 
 document.getElementById("openLink").addEventListener("click",function(){
+
  const u=validReel(input.value);
+
  if(!u){
   show("Enter a valid Instagram URL first.","error");
   return;
  }
+
  window.open(u.href,"_blank","noopener,noreferrer");
+
 });
 
 downloadButton.addEventListener("click",async function(){
+
  const u=validReel(input.value);
+
  if(!u){
   show("Enter a valid Instagram Reel URL first.","error");
   return;
@@ -98,44 +280,74 @@ downloadButton.addEventListener("click",async function(){
 
  downloadButton.disabled=true;
  downloadButton.textContent="Preparing...";
+
  show("Connecting to server...");
 
  try{
+
   const response=await fetch("/api/download",{
    method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({url:u.href})
+   headers:{
+    "Content-Type":"application/json"
+   },
+   body:JSON.stringify({
+    url:u.href
+   })
   });
 
   if(!response.ok){
+
    let message="Download failed.";
+
    try{
     const data=await response.json();
     message=data.detail||message;
    }catch(e){}
+
    throw new Error(message);
   }
 
   const blob=await response.blob();
-  if(!blob.size) throw new Error("Empty video received.");
+
+  if(!blob.size){
+   throw new Error("Empty video received.");
+  }
 
   const objectUrl=URL.createObjectURL(blob);
+
   const a=document.createElement("a");
   a.href=objectUrl;
   a.download="raa-instagram-reel.mp4";
+
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
-  show("Download completed. Check your Downloads folder.","success");
+
+  setTimeout(()=>{
+   URL.revokeObjectURL(objectUrl);
+  },60000);
+
+  show(
+   "Download completed. Check your Downloads folder.",
+   "success"
+  );
 
  }catch(e){
-  show(e.message||"Download failed. Reel may be unavailable.","error");
+
+  show(
+   e.message||"Download failed. Reel may be unavailable.",
+   "error"
+  );
+
  }finally{
+
   downloadButton.disabled=false;
   downloadButton.textContent="Download Reel";
+
  }
+
 });
 </script>
+
 </body>
 </html>
