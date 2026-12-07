@@ -6,6 +6,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080b08">
 <meta name="description" content="R.A.A Reels media tools for content you own or have permission to download.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="R.A.A Reels">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
 <title>R.A.A Reels</title>
 <style>
 *{box-sizing:border-box}
@@ -30,6 +36,7 @@ button{border:0;border-radius:11px;padding:13px 15px;font-size:14px;font-weight:
 button:disabled{opacity:.5;cursor:not-allowed}
 .status{font-size:13px;line-height:1.45;color:#d5e3d5;margin-top:13px;min-height:18px;overflow-wrap:anywhere}
 .status.error{color:#ff9b9b}.status.good{color:#9cff9c}
+.install-btn{display:none;width:100%;margin:0 0 14px;background:#7dff72;color:#071008}
 footer{text-align:center;color:#778378;font-size:11px;margin-top:24px}
 @media(max-width:360px){.card{padding:15px}.actions{flex-direction:column}}
 </style>
@@ -41,6 +48,8 @@ footer{text-align:center;color:#778378;font-size:11px;margin-top:24px}
 <h1>R.A.A Reels</h1>
 <p class="tagline">Simple downloads. Privacy matters.</p>
 </header>
+
+<button id="installBtn" class="install-btn" type="button">Install R.A.A Reels App</button>
 
 <section class="card">
 <h2>Instagram Reel Downloader</h2>
@@ -87,14 +96,18 @@ footer{text-align:center;color:#778378;font-size:11px;margin-top:24px}
 </section>
 <footer>R.A.A Reels · Temporary processing only</footer>
 </main>
+
 <script>
 const $=id=>document.getElementById(id);
+
 function validInstagram(raw){
   try{const u=new URL(raw);return u.protocol==="https:"&&["instagram.com","www.instagram.com"].includes(u.hostname)&&/^\/(reel|reels|p)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)}catch{return false}
 }
+
 function validYouTube(raw){
   try{const u=new URL(raw);if(u.protocol!=="https:"||!["youtube.com","www.youtube.com","m.youtube.com","youtu.be","www.youtu.be"].includes(u.hostname))return false;return (["youtu.be","www.youtu.be"].includes(u.hostname)&&!!u.pathname.slice(1))||u.pathname==="/watch"||/^\/(shorts|embed|live)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)}catch{return false}
 }
+
 async function download({url,endpoint,mediaType,quality,bitrate,statusId,buttonId}){
   const status=$(statusId),button=$(buttonId);
   button.disabled=true;status.className="status";status.textContent="Preparing your download…";
@@ -109,22 +122,56 @@ async function download({url,endpoint,mediaType,quality,bitrate,statusId,buttonI
   }catch(error){status.className="status error";status.textContent=error.message||"Download failed. Please try again."}
   finally{button.disabled=false}
 }
+
 $("igVideoBtn").addEventListener("click",()=>{
   const url=$("igUrl").value.trim();if(!validInstagram(url)){$("igStatus").className="status error";$("igStatus").textContent="Enter a valid HTTPS Instagram Reel or post URL.";return}
   download({url,endpoint:"/api/download",mediaType:"video",quality:$("igQuality").value,bitrate:$("igAudio").value,statusId:"igStatus",buttonId:"igVideoBtn"});
 });
+
 $("igAudioBtn").addEventListener("click",()=>{
   const url=$("igUrl").value.trim();if(!validInstagram(url)){$("igStatus").className="status error";$("igStatus").textContent="Enter a valid HTTPS Instagram Reel or post URL.";return}
   download({url,endpoint:"/api/download",mediaType:"audio",quality:$("igQuality").value,bitrate:$("igAudio").value,statusId:"igStatus",buttonId:"igAudioBtn"});
 });
+
 $("ytVideoBtn").addEventListener("click",()=>{
   const url=$("ytUrl").value.trim();if(!validYouTube(url)){$("ytStatus").className="status error";$("ytStatus").textContent="Enter a valid HTTPS YouTube video URL.";return}
   download({url,endpoint:"/api/youtube/download",mediaType:"video",quality:$("ytQuality").value,bitrate:$("ytAudio").value,statusId:"ytStatus",buttonId:"ytVideoBtn"});
 });
+
 $("ytAudioBtn").addEventListener("click",()=>{
   const url=$("ytUrl").value.trim();if(!validYouTube(url)){$("ytStatus").className="status error";$("ytStatus").textContent="Enter a valid HTTPS YouTube video URL.";return}
   download({url,endpoint:"/api/youtube/download",mediaType:"audio",quality:$("ytQuality").value,bitrate:$("ytAudio").value,statusId:"ytStatus",buttonId:"ytAudioBtn"});
 });
+
+// PWA INSTALL SUPPORT
+let deferredInstallPrompt;
+const installBtn=$("installBtn");
+
+window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();
+  deferredInstallPrompt=event;
+  installBtn.style.display="block";
+});
+
+installBtn.addEventListener("click",async()=>{
+  if(!deferredInstallPrompt)return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt=null;
+  installBtn.style.display="none";
+});
+
+window.addEventListener("appinstalled",()=>{
+  installBtn.style.display="none";
+});
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("/sw.js").catch(error=>{
+      console.error("Service worker registration failed:",error);
+    });
+  });
+}
 </script>
 </body>
 </html>
