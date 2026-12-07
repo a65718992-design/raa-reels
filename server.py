@@ -3,31 +3,58 @@ import os
 import re
 import shutil
 import tempfile
+import logging
+import secrets
+
 from pathlib import Path
 from urllib.parse import urlparse
+from threading import Lock
 
 import yt_dlp
-from fastapi import FastAPI, HTTPException
+
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Request,
+    Depends
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, HttpUrl
 from starlette.background import BackgroundTask
 
-app = FastAPI(title="R.A.A Reels API")
 
-@app.get("/")
-def home():
-    return FileResponse(
-        str(Path(__file__).with_name("index.html")),
-        media_type="text/html"
-    )
+# ==========================================
+# R.A.A REELS - NEXUS API
+# ==========================================
 
-@app.get("/logo.png")
-def get_logo():
-    return FileResponse(
-        str(Path(__file__).with_name("logo.png")),
-        media_type="image/png"
-    )
+app = FastAPI(
+    title="R.A.A Reels NEXUS",
+    version="2.0.0"
+)
+
+logger = logging.getLogger("uvicorn.error")
+
+security = HTTPBasic(auto_error=False)
+
+
+# ==========================================
+# ADMIN STATISTICS
+# ==========================================
+
+stats = {
+    "total_requests": 0,
+    "download_requests": 0,
+    "failed_requests": 0
+}
+
+stats_lock = Lock()
+
+
+# ==========================================
+# CORS CONFIGURATION
+# ==========================================
 
 origins = [
     x.strip()
@@ -37,33 +64,152 @@ origins = [
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins or ["*"],
+    allow_origins=origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
+
+# ==========================================
+# SECURITY MIDDLEWARE
+# ==========================================
+
+@app.middleware("http")
+async def security_monitor(request: Request, call_next):
+
+    with stats_lock:
+        stats["total_requests"] += 1
+
+        if request.url.path.startswith("/api/"):
+            stats["download_requests"] += 1
+
+    response = await call_next(request)
+
+    if response.status_code >= 400:
+        with stats_lock:
+            stats["failed_requests"] += 1
+
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = (
+        "strict-origin-when-cross-origin"
+    )
+    response.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=()"
+    )
+
+    response.headers["Strict-Transport-Security"] = (
+        "max-age=31536000; includeSubDomains"
+    )
+
+    return response
+
+
+# ==========================================
+# ADMIN AUTHENTICATION
+# ==========================================
+
+def verify_admin(
+    credentials: HTTPBasicCredentials = Depends(security)
+):
+
+    username = os.getenv("ADMIN_USERNAME", "")
+    password = os.getenv("ADMIN_PASSWORD", "")
+
+    if not username or not password:
+        raise HTTPException(
+            status_code=503,
+            detail="Admin credentials are not configured."
+        )
+
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Admin login required.",
+            headers={"WWW-Authenticate": "Basic"}
+        )
+
+    valid_username = secrets.compare_digest(
+        credentials.username,
+        username
+    )
+
+    valid_password = secrets.compare_digest(
+        credentials.password,
+        password
+    )
+
+    if not (valid_username and valid_password):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid admin credentials.",
+            headers={"WWW-Authenticate": "Basic"}
+        )
+
+    return True
+
+
+# ==========================================
+# WEBSITE ROUTES
+# ==========================================
+
+@app.get("/")
+def home():
+
+    return FileResponse(
+        str(Path(__file__).with_name("index.html")),
+        media_type="text/html"
+    )
+
+
+@app.get("/logo.png")
+def get_logo():
+
+    return FileResponse(
+        str(Path(__file__).with_name("logo.png")),
+        media_type="image/png"
+    )
+
+
+# ==========================================
+# REQUEST MODEL
+# ==========================================
+
 class DownloadRequest(BaseModel):
+
     url: HttpUrl
+
     media_type: str = "video"
+
     quality: int = 1080
+
     audio_bitrate: int = 192
 
+
 ALLOWED_HEIGHTS = {
-    144, 240, 360, 480, 720,
-    1080, 1440, 2160, 4320
+    144, 240, 360, 480,
+    720, 1080, 1440, 2160, 4320
 }
 
-ALLOWED_BITRATES = {64, 128, 192, 256, 320}
+ALLOWED_BITRATES = {
+    64, 128, 192, 256, 320
+}
 
+
+# ==========================================
+# INSTAGRAM URL VALIDATION
+# ==========================================
 
 def validate_instagram_url(raw: str) -> str:
+
     parsed = urlparse(raw)
 
     if parsed.scheme != "https" or parsed.hostname not in {
         "instagram.com",
         "www.instagram.com"
     }:
+
         raise HTTPException(
             status_code=400,
             detail="Only HTTPS Instagram URLs are accepted."
@@ -73,45 +219,18 @@ def validate_instagram_url(raw: str) -> str:
         r"^/(reel|reels|p)/[A-Za-z0-9_-]+/?$",
         parsed.path
     ):
+
         raise HTTPException(
             status_code=400,
-            detail="Paste a public Instagram Reel or post URL."
+            detail="Paste a valid Instagram Reel or post URL."
         )
 
     return raw
 
 
-def validate_youtube_url(raw: str) -> str:
-    parsed = urlparse(raw)
-
-    if parsed.scheme != "https" or parsed.hostname not in {
-        "youtube.com",
-        "www.youtube.com",
-        "m.youtube.com",
-        "youtu.be",
-        "www.youtu.be"
-    }:
-        raise HTTPException(
-            status_code=400,
-            detail="Paste a valid HTTPS YouTube URL."
-        )
-
-    valid_path = (
-        parsed.hostname in {"youtu.be", "www.youtu.be"}
-        and bool(parsed.path.strip("/"))
-    ) or parsed.path == "/watch" or re.match(
-        r"^/(shorts|embed|live)/[A-Za-z0-9_-]+/?$",
-        parsed.path
-    )
-
-    if not valid_path:
-        raise HTTPException(
-            status_code=400,
-            detail="Paste a valid YouTube video URL."
-        )
-
-    return raw
-
+# ==========================================
+# MEDIA PROCESSING
+# ==========================================
 
 def make_download(
     url: str,
@@ -120,19 +239,23 @@ def make_download(
     audio_bitrate: int,
     prefix: str
 ):
+
     if media_type not in {"video", "audio"}:
+
         raise HTTPException(
             status_code=400,
             detail="Choose video or audio."
         )
 
     if quality not in ALLOWED_HEIGHTS:
+
         raise HTTPException(
             status_code=400,
             detail="Unsupported video quality."
         )
 
     if audio_bitrate not in ALLOWED_BITRATES:
+
         raise HTTPException(
             status_code=400,
             detail="Unsupported audio bitrate."
@@ -153,34 +276,42 @@ def make_download(
         "socket_timeout": 25,
         "retries": 1,
         "extractor_retries": 1,
-        "overwrites": True,
+        "overwrites": True
     }
 
     if media_type == "audio":
+
         options.update({
             "format": "bestaudio/best",
             "postprocessors": [{
                 "key": "FFmpegExtractAudio",
                 "preferredcodec": "mp3",
-                "preferredquality": str(audio_bitrate),
-            }],
+                "preferredquality": str(audio_bitrate)
+            }]
         })
+
     else:
+
         options.update({
             "format": (
                 f"bestvideo[height<={quality}]"
                 f"+bestaudio/best[height<={quality}]"
             ),
-            "merge_output_format": "mp4",
+            "merge_output_format": "mp4"
         })
 
     try:
+
         with yt_dlp.YoutubeDL(options) as ydl:
-            info = ydl.extract_info(url, download=True)
+
+            info = ydl.extract_info(
+                url,
+                download=True
+            )
 
             if not info:
                 raise RuntimeError(
-                    "Platform returned no media information."
+                    "No media information returned."
                 )
 
         wanted_exts = (
@@ -197,27 +328,23 @@ def make_download(
         ]
 
         if not files:
-            raise RuntimeError("No output media file was created.")
+
+            raise RuntimeError(
+                "No output media file was created."
+            )
 
         media_file = max(
             files,
             key=lambda p: p.stat().st_size
         )
 
-        if prefix == "raa-yt-":
-            filename = (
-                "raa-youtube-audio.mp3"
-                if media_type == "audio"
-                else "raa-youtube-video" + media_file.suffix.lower()
-            )
-        else:
-            filename = (
-                "raa-instagram-audio.mp3"
-                if media_type == "audio"
-                else "raa-instagram-reel" + media_file.suffix.lower()
-            )
+        filename = (
+            "raa-instagram-audio.mp3"
+            if media_type == "audio"
+            else "raa-instagram-reel" + media_file.suffix.lower()
+        )
 
-        media_type_header = (
+        response_type = (
             "audio/mpeg"
             if media_type == "audio"
             else (
@@ -229,46 +356,56 @@ def make_download(
 
         return FileResponse(
             str(media_file),
-            media_type=media_type_header,
+            media_type=response_type,
             filename=filename,
             background=BackgroundTask(
                 lambda: shutil.rmtree(
                     temp_dir,
                     ignore_errors=True
                 )
-            ),
+            )
         )
 
     except HTTPException:
-        shutil.rmtree(temp_dir, ignore_errors=True)
+
+        shutil.rmtree(
+            temp_dir,
+            ignore_errors=True
+        )
+
         raise
 
     except Exception as exc:
-        shutil.rmtree(temp_dir, ignore_errors=True)
+
+        logger.exception(
+            "Instagram media processing failed: %s",
+            type(exc).__name__
+        )
+
+        shutil.rmtree(
+            temp_dir,
+            ignore_errors=True
+        )
 
         raise HTTPException(
             status_code=422,
             detail=(
-                "Could not fetch this media. It may be private, "
-                "restricted, unavailable, or the format may not "
-                "be offered. Use only content you own or have "
-                "permission to download. This service does not "
-                "bypass access restrictions."
-            ),
+                "Could not process this media. "
+                "Use content you own or have permission to download."
+            )
         ) from exc
 
 
-@app.get("/health")
-def health():
-    return {
-        "ok": True,
-        "service": "R.A.A Reels API"
-    }
-
+# ==========================================
+# INSTAGRAM DOWNLOAD API
+# ==========================================
 
 @app.post("/api/download")
 def download_instagram(payload: DownloadRequest):
-    url = validate_instagram_url(str(payload.url))
+
+    url = validate_instagram_url(
+        str(payload.url)
+    )
 
     return make_download(
         url,
@@ -279,14 +416,68 @@ def download_instagram(payload: DownloadRequest):
     )
 
 
+# ==========================================
+# YOUTUBE ENDPOINT
+# ==========================================
+
 @app.post("/api/youtube/download")
 def download_youtube(payload: DownloadRequest):
-    url = validate_youtube_url(str(payload.url))
 
-    return make_download(
-        url,
-        payload.media_type,
-        payload.quality,
-        payload.audio_bitrate,
-        "raa-yt-"
+    raise HTTPException(
+        status_code=403,
+        detail=(
+            "YouTube downloading is temporarily unavailable. "
+            "Use official download options or authorized media sources."
+        )
     )
+
+
+# ==========================================
+# HEALTH MONITORING
+# ==========================================
+
+@app.get("/health")
+def health():
+
+    return {
+        "ok": True,
+        "service": "R.A.A Reels NEXUS",
+        "status": "online"
+    }
+
+
+# ==========================================
+# PRIVATE ADMIN DASHBOARD API
+# ==========================================
+
+@app.get("/admin/stats")
+def admin_stats(
+    authenticated: bool = Depends(verify_admin)
+):
+
+    with stats_lock:
+
+        metrics = dict(stats)
+
+    return {
+        "service": "R.A.A Reels NEXUS",
+        "status": "online",
+        "security": {
+            "admin_authentication": "enabled",
+            "security_headers": "enabled"
+        },
+        "metrics": metrics
+    }
+
+
+# ==========================================
+# ROOT STATUS
+# ==========================================
+
+@app.get("/api/status")
+def api_status():
+
+    return {
+        "service": "R.A.A Reels",
+        "status": "operational"
+    }
