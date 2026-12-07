@@ -12,6 +12,12 @@ from pydantic import BaseModel, HttpUrl
 from starlette.background import BackgroundTask
 
 app = FastAPI(title="R.A.A Reels API")
+@app.get("/")
+def home():
+    return FileResponse(
+        str(Path(__file__).with_name("index.html")),
+        media_type="text/html"
+    )
 
 # Same-origin hosting is recommended. Add your exact website origin to ALLOWED_ORIGINS if separate.
 origins = [x.strip() for x in os.getenv("ALLOWED_ORIGINS", "").split(",") if x.strip()]
