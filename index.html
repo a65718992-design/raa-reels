@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b08">
+<meta name="description" content="R.A.A Reels — ad-free public Reel downloader for content available to download.">
+<title>R.A.A Reels</title>
+<style>
+:root{color-scheme:dark;--bg:#080b08;--panel:#151a15;--muted:#9aa39a;--accent:#b8ff35;--line:#303a30}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -10%,#263326 0,#080b08 48%);color:#f5f7f2;font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{width:min(100% - 28px,480px);margin:0 auto;padding:34px 0 calc(30px + env(safe-area-inset-bottom))}
+.brand{text-align:center;color:var(--accent);font-size:12px;letter-spacing:5px;font-weight:850;margin-bottom:10px}
+h1{text-align:center;font-size:30px;letter-spacing:-1px;margin:0}.sub{text-align:center;color:var(--muted);font-size:13px;margin:8px 0 24px}
+.card{background:linear-gradient(160deg,#191f19,#101410);border:1px solid var(--line);border-radius:22px;padding:19px;box-shadow:0 16px 50px #0008;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 14px}label{display:block;font-size:13px;color:#d3d9d0;margin:0 0 8px}
+input{width:100%;border:1px solid #414b41;border-radius:13px;background:#080b08;color:#fff;padding:15px;font-size:15px;outline:none;min-width:0}
+input:focus{border-color:var(--accent);box-shadow:0 0 0 2px #b8ff3522}
+button{border:0;border-radius:13px;padding:14px 15px;font-size:14px;font-weight:750;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.primary{width:100%;background:var(--accent);color:#10150b;margin-top:12px}
+.secondary{background:#283028;color:#fff;flex:1}.actions{display:flex;gap:9px;margin-top:10px}.note{font-size:12px;line-height:1.55;color:#aeb7ac;margin:15px 0 0}
+.status{margin-top:13px;padding:12px;border-radius:12px;background:#202720;color:#dce6d8;font-size:13px;line-height:1.5;display:none;overflow-wrap:anywhere}
+.status.error{background:#321d1d;color:#ffbcbc}.status.success{background:#1d2c19;color:#d6ffb2}
+footer{text-align:center;color:#697269;font-size:11px;margin-top:22px}
+@media(min-width:520px){main{padding-top:48px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">R . A . A</div>
+  <h1>Reels Downloader</h1>
+  <p class="sub">Simple · Dark · Ad-free · Privacy-first</p>
+  <section class="card">
+    <h2>Download a public Instagram Reel</h2>
+    <label for="socialUrl">Instagram Reel URL</label>
+    <input id="socialUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://www.instagram.com/reel/…">
+    <button class="primary" id="downloadReel">Download Reel</button>
+    <div class="actions">
+      <button class="secondary" id="checkLink">Check link</button>
+      <button class="secondary" id="openLink">Open Instagram</button>
+    </div>
+    <div class="status" id="status" role="status"></div>
+    <p class="note">Only public Reels that Instagram makes accessible without login or bypassing restrictions are supported. Download only when you have permission. Private posts, login-gated posts, Stories, and restricted content are not supported. Availability may change if Instagram changes its service.</p>
+  </section>
+  <footer>R.A.A REELS · VERSION 3.0 · Ad-free</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const input=$('socialUrl'), statusBox=$('status'), downloadButton=$('downloadReel');
+function show(message,kind=''){statusBox.textContent=message;statusBox.className='status'+(kind?' '+kind);statusBox.style.display='block'}
+function validReel(value){
+  try{
+    const u=new URL(value.trim()),host=u.hostname.toLowerCase().replace(/^www\./,'');
+    if(u.protocol!=='https:'||host!=='instagram.com')return null;
+    if(!/^\/(reel|reels|p)\/[A-Za-z0-9_-]+\/?/.test(u.pathname))return null;
+    return u;
+  }catch{return null}
+}
+$('checkLink').onclick=()=>{const u=validReel(input.value);show(u?'Instagram Reel link format looks valid. This does not confirm that Instagram will allow access.':'Paste a valid public Instagram Reel URL.',''+(u?'success':'error'))};
+$('openLink').onclick=()=>{const u=validReel(input.value);if(!u){show('Enter a valid Instagram Reel URL first.','error');return}window.open(u.href,'_blank','noopener,noreferrer')};
+downloadButton.onclick=async()=>{
+ const u=validReel(input.value);
+ if(!u){show('Enter a valid Instagram Reel URL first.','error');return}
+ downloadButton.disabled=true;downloadButton.textContent='Preparing download…';
+ show('Connecting to downloader. Public Reel access is being checked…');
+ try{
+   const response=await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href})});
+   if(!response.ok){let message='Download failed.';try{const data=await response.json();message=data.detail||message}catch{}throw new Error(message)}
+   const blob=await response.blob();
+   if(!blob.size)throw new Error('The server returned an empty video.');
+   const disposition=response.headers.get('content-disposition')||'';
+   const match=disposition.match(/filename="?([^";]+)"?/i);
+   const filename=match?match[1]:'raa-instagram-reel.mp4';
+   const objectUrl=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=objectUrl;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+   show('Download sent to your browser. Check Android > Downloads.','success');
+ }catch(error){show(error.message||'Download failed. The Reel may be private, login-gated, unavailable, or blocked by Instagram.','error')}
+ finally{downloadButton.disabled=false;downloadButton.textContent='Download Reel'}
+};
+</script>
+</body>
+</html>
