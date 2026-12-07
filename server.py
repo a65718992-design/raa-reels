@@ -19,7 +19,7 @@ from fastapi import (
     Depends
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, HttpUrl
 from starlette.background import BackgroundTask
@@ -31,11 +31,10 @@ from starlette.background import BackgroundTask
 
 app = FastAPI(
     title="R.A.A Reels NEXUS",
-    version="2.0.0"
+    version="2.1.0"
 )
 
 logger = logging.getLogger("uvicorn.error")
-
 security = HTTPBasic(auto_error=False)
 
 
@@ -92,13 +91,10 @@ async def security_monitor(request: Request, call_next):
 
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = (
-        "strict-origin-when-cross-origin"
-    )
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = (
         "camera=(), microphone=(), geolocation=()"
     )
-
     response.headers["Strict-Transport-Security"] = (
         "max-age=31536000; includeSubDomains"
     )
@@ -151,6 +147,261 @@ def verify_admin(
 
 
 # ==========================================
+# PRIVATE ADMIN DASHBOARD PAGE
+# ==========================================
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_dashboard(
+    authenticated: bool = Depends(verify_admin)
+):
+
+    html = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b08">
+<title>R.A.A NEXUS Admin</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #080b08;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+}
+
+header {
+    padding: 22px;
+    background: #111a12;
+    border: 1px solid #263b29;
+    border-radius: 16px;
+    margin-bottom: 20px;
+}
+
+h1 {
+    margin: 0 0 8px;
+    color: #67f58a;
+}
+
+.subtitle {
+    color: #aab7aa;
+    font-size: 13px;
+}
+
+.status {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 7px 12px;
+    border-radius: 20px;
+    background: #14351e;
+    color: #67f58a;
+    font-size: 12px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+}
+
+.card {
+    padding: 20px;
+    background: #111a12;
+    border: 1px solid #263b29;
+    border-radius: 14px;
+}
+
+.card p {
+    margin: 0 0 12px;
+    color: #aab7aa;
+    font-size: 13px;
+}
+
+.number {
+    font-size: 32px;
+    font-weight: bold;
+}
+
+.green {
+    color: #67f58a;
+}
+
+.red {
+    color: #ff7777;
+}
+
+.section {
+    margin-top: 18px;
+    padding: 20px;
+    background: #111a12;
+    border: 1px solid #263b29;
+    border-radius: 14px;
+}
+
+button {
+    margin-top: 14px;
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: #67f58a;
+    color: #061008;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.small {
+    color: #aab7aa;
+    font-size: 12px;
+    margin-top: 15px;
+}
+
+@media(max-width:500px) {
+    body {
+        padding: 12px;
+    }
+
+    .grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+    }
+
+    .card {
+        padding: 14px;
+    }
+
+    .number {
+        font-size: 25px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>R.A.A NEXUS</h1>
+    <div class="subtitle">Private Administration Dashboard</div>
+    <div class="status" id="status">● CONNECTING...</div>
+</header>
+
+<div class="grid">
+
+    <div class="card">
+        <p>Total Requests</p>
+        <div class="number green" id="total">0</div>
+    </div>
+
+    <div class="card">
+        <p>API Requests</p>
+        <div class="number" id="downloads">0</div>
+    </div>
+
+    <div class="card">
+        <p>Failed Requests</p>
+        <div class="number red" id="failed">0</div>
+    </div>
+
+    <div class="card">
+        <p>Service Status</p>
+        <div class="number green" id="service">ONLINE</div>
+    </div>
+
+</div>
+
+<div class="section">
+    <h3>Security Monitor</h3>
+    <p id="auth">Admin authentication: Checking...</p>
+    <p id="headers">Security headers: Checking...</p>
+    <p class="small" id="updated">Waiting for data...</p>
+
+    <button onclick="loadStats()">Refresh Statistics</button>
+</div>
+
+<div class="small">
+    R.A.A Reels NEXUS | Private Admin Panel
+</div>
+
+</div>
+
+<script>
+async function loadStats() {
+
+    const status = document.getElementById("status");
+
+    try {
+
+        const response = await fetch("/admin/stats", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Authentication or server error");
+        }
+
+        const data = await response.json();
+        const metrics = data.metrics;
+
+        document.getElementById("total").textContent =
+            metrics.total_requests;
+
+        document.getElementById("downloads").textContent =
+            metrics.download_requests;
+
+        document.getElementById("failed").textContent =
+            metrics.failed_requests;
+
+        document.getElementById("service").textContent =
+            data.status.toUpperCase();
+
+        document.getElementById("auth").textContent =
+            "Admin authentication: " +
+            data.security.admin_authentication;
+
+        document.getElementById("headers").textContent =
+            "Security headers: " +
+            data.security.security_headers;
+
+        document.getElementById("updated").textContent =
+            "Last updated: " + new Date().toLocaleTimeString();
+
+        status.textContent = "● SYSTEM ONLINE";
+
+    } catch (error) {
+
+        status.textContent = "● CONNECTION ERROR";
+
+    }
+}
+
+loadStats();
+setInterval(loadStats, 10000);
+</script>
+
+</body>
+</html>
+"""
+
+    return HTMLResponse(
+        content=html,
+        headers={"Cache-Control": "no-store"}
+    )
+
+
+# ==========================================
 # WEBSITE ROUTES
 # ==========================================
 
@@ -179,11 +430,8 @@ def get_logo():
 class DownloadRequest(BaseModel):
 
     url: HttpUrl
-
     media_type: str = "video"
-
     quality: int = 1080
-
     audio_bitrate: int = 192
 
 
@@ -456,7 +704,6 @@ def admin_stats(
 ):
 
     with stats_lock:
-
         metrics = dict(stats)
 
     return {
