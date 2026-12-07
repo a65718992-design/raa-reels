@@ -4,350 +4,173 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080b08">
+<meta name="description" content="R.A.A Reels helps you download accessible public Instagram Reels and save status media already available on your device.">
 <title>R.A.A Reels</title>
-
 <style>
 *{box-sizing:border-box}
-
-body{
- margin:0;
- background:#080b08;
- color:white;
- font-family:Arial,sans-serif;
-}
-
-main{
- max-width:480px;
- margin:auto;
- padding:25px 18px;
-}
-
-.logo{
- display:block;
- width:220px;
- max-width:85%;
- height:auto;
- margin:0 auto 12px;
- border-radius:14px;
-}
-
-h1{
- text-align:center;
- font-size:30px;
- margin:10px 0;
-}
-
-.sub{
- text-align:center;
- color:#aaa;
- margin-bottom:25px;
-}
-
-.card{
- background:#171d17;
- padding:20px;
- border-radius:18px;
- border:1px solid #303a30;
-}
-
-label{
- display:block;
- margin-bottom:10px;
-}
-
-input{
- width:100%;
- padding:15px;
- border-radius:10px;
- border:1px solid #555;
- background:#080b08;
- color:white;
- font-size:15px;
-}
-
-button{
- padding:14px;
- border:0;
- border-radius:10px;
- font-weight:bold;
- cursor:pointer;
-}
-
-button:disabled{
- opacity:.6;
- cursor:wait;
-}
-
-.primary{
- width:100%;
- margin-top:12px;
- background:#b8ff35;
- color:#10150b;
-}
-
-.secondary{
- background:#303830;
- color:white;
- flex:1;
-}
-
-.actions{
- display:flex;
- gap:10px;
- margin-top:10px;
-}
-
-.status{
- display:none;
- margin-top:15px;
- padding:12px;
- border-radius:10px;
- background:#303830;
- overflow-wrap:anywhere;
-}
-
-.error{
- background:#512222;
- color:white;
-}
-
-.success{
- background:#203d19;
- color:#d6ffb2;
-}
-
-.note{
- font-size:12px;
- color:#aaa;
- line-height:1.6;
- margin-top:18px;
-}
-
-footer{
- text-align:center;
- color:#777;
- font-size:11px;
- margin-top:22px;
-}
+:root{color-scheme:dark;--bg:#080b08;--panel:#111711;--line:#263329;--green:#7dff72;--muted:#aab5aa}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding:22px 14px 36px}
+main{width:100%;max-width:520px;margin:0 auto}
+header{text-align:center;margin:8px 0 22px}
+.logo{width:82px;height:82px;object-fit:contain;border-radius:50%;border:1px solid #315b34;box-shadow:0 0 22px #43ff5a22}
+h1{font-size:27px;margin:12px 0 5px;letter-spacing:.4px}
+.tagline{color:var(--muted);font-size:13px;margin:0}
+.card{background:linear-gradient(160deg,#121a13,#0d120e);border:1px solid var(--line);border-radius:18px;padding:19px;margin:14px 0;box-shadow:0 12px 35px #0005}
+h2{font-size:19px;margin:0 0 7px}
+.desc{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 15px}
+input[type=url]{width:100%;padding:14px;border-radius:11px;border:1px solid #354338;background:#080d09;color:white;font-size:15px;outline:none}
+input:focus{border-color:var(--green);box-shadow:0 0 0 2px #7dff7222}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+button,.file-label{border:0;border-radius:11px;padding:13px 15px;font-size:14px;font-weight:700;cursor:pointer;text-align:center}
+.primary{background:var(--green);color:#071008;flex:1}
+.secondary,.file-label{background:#1c2a1e;color:#eaffea;border:1px solid #35543a}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{font-size:13px;line-height:1.45;color:#d5e3d5;margin-top:13px;min-height:18px;overflow-wrap:anywhere}
+.status.error{color:#ff9b9b}.status.good{color:#9cff9c}
+.note{font-size:12px;color:#9eaa9f;line-height:1.55;margin:13px 0 0}
+.file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0)}
+.file-label{display:block;width:100%;margin-top:5px}
+.preview{display:none;width:100%;max-height:340px;object-fit:contain;background:#050705;border:1px solid var(--line);border-radius:12px;margin-top:14px}
+.preview.show{display:block}
+.file-name{font-size:12px;color:#d2dfd2;margin-top:10px;overflow-wrap:anywhere}
+footer{text-align:center;color:#778378;font-size:11px;margin-top:24px}
+a{color:var(--green)}
+@media(max-width:360px){.card{padding:15px}.actions button{width:100%}}
 </style>
 </head>
-
 <body>
-
 <main>
-
-<img
- src="/logo.png"
- alt="R.A.A Reels Logo"
- class="logo"
->
-
-<h1>Reels Downloader</h1>
-
-<p class="sub">
-Simple · Dark · Ad-free · Privacy-first
-</p>
-
-<section class="card">
-
-<h3>Download a public Instagram Reel</h3>
-
-<label for="socialUrl">Instagram Reel URL</label>
-
-<input
- id="socialUrl"
- type="url"
- placeholder="Paste Instagram Reel URL"
->
-
-<button
- type="button"
- class="primary"
- id="downloadReel"
->
-Download Reel
-</button>
-
+<header>
+<img class="logo" src="/logo.png" alt="R.A.A Reels logo" onerror="this.style.display='none'">
+<h1>R.A.A Reels</h1>
+<p class="tagline">Simple downloads. Privacy matters.</p>
+</header>
+<section class="card" aria-labelledby="insta-title">
+<h2 id="insta-title">Instagram Reel Downloader</h2>
+<p class="desc">Paste a public Instagram Reel or post link that is accessible without signing in.</p>
+<input id="reelUrl" type="url" inputmode="url" placeholder="Paste Instagram Reel URL" autocomplete="url">
 <div class="actions">
-
-<button
- type="button"
- class="secondary"
- id="checkLink"
->
-Check Link
-</button>
-
-<button
- type="button"
- class="secondary"
- id="openLink"
->
-Open Instagram
-</button>
-
+<button class="secondary" id="checkBtn" type="button">Check Link</button>
+<button class="primary" id="downloadBtn" type="button">Download Reel</button>
 </div>
-
-<div
- id="status"
- class="status"
- role="status"
- aria-live="polite"
-></div>
-
-<p class="note">
-Only public Reels accessible without login or bypassing restrictions are supported.
-Download only content you have permission to download.
-Private and restricted content is not supported.
-</p>
-
+<div class="actions">
+<button class="secondary" id="openBtn" type="button" style="width:100%">Open Instagram</button>
+</div>
+<div id="reelStatus" class="status" role="status" aria-live="polite"></div>
+<p class="note">Only public content that Instagram makes accessible without login or bypassing restrictions is supported. Download only content you own or have permission to save.</p>
 </section>
-
-<footer>
-R.A.A REELS · VERSION 3.2
-</footer>
-
+<section class="card" aria-labelledby="wa-title">
+<h2 id="wa-title">WhatsApp Status Saver</h2>
+<p class="desc">Save a status photo or video you have already viewed, if that media is accessible in your phone's file picker.</p>
+<input class="file-input" id="statusFile" type="file" accept="image/*,video/*">
+<label class="file-label" for="statusFile">Select Status from Phone</label>
+<div id="fileName" class="file-name">No file selected</div>
+<img id="imagePreview" class="preview" alt="Selected status preview">
+<video id="videoPreview" class="preview" controls playsinline></video>
+<button id="saveStatusBtn" class="primary" type="button" disabled style="width:100%;margin-top:13px">Download Status</button>
+<div id="waStatus" class="status" role="status" aria-live="polite"></div>
+<p class="note">This feature does not read WhatsApp automatically and does not upload your selected file to our server. If the status file is hidden or unavailable in the picker, use your phone's Files app to copy an accessible status file to Downloads first. Save only media you have permission to keep.</p>
+</section>
+<footer>R.A.A Reels · Privacy-first tools</footer>
 </main>
-
 <script>
-const input=document.getElementById("socialUrl");
-const statusBox=document.getElementById("status");
-const downloadButton=document.getElementById("downloadReel");
-
-function show(message,type=""){
- statusBox.textContent=message;
- statusBox.className="status "+type;
- statusBox.style.display="block";
+const $ = (id) => document.getElementById(id);
+function validReel(raw){
+  try{
+    const u = new URL(raw);
+    return u.protocol === "https:" &&
+      ["instagram.com","www.instagram.com"].includes(u.hostname) &&
+      /^\/(reel|reels|p)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname);
+  }catch{return false}
 }
-
-function validReel(value){
- try{
-  const u=new URL(value.trim());
-  const host=u.hostname.toLowerCase().replace(/^www\./,"");
-
-  if(u.protocol!=="https:" || host!=="instagram.com")
-   return null;
-
-  if(!/^\/(reel|reels|p)\/[A-Za-z0-9_-]+\/?$/.test(u.pathname))
-   return null;
-
-  return u;
-
- }catch(e){
-  return null;
- }
+function reelMessage(message,type=""){
+  $("reelStatus").textContent=message;
+  $("reelStatus").className="status "+type;
 }
-
-document.getElementById("checkLink").addEventListener("click",function(){
-
- const u=validReel(input.value);
-
- if(u){
-  show(
-   "Link format is valid. Instagram access is not guaranteed.",
-   "success"
-  );
- }else{
-  show(
-   "Please enter a valid Instagram Reel URL.",
-   "error"
-  );
- }
-
+$("checkBtn").addEventListener("click",()=>{
+  const value=$("reelUrl").value.trim();
+  if(!validReel(value)){reelMessage("Please enter a valid HTTPS Instagram Reel or post URL.","error");return}
+  reelMessage("Link format looks valid. Tap Download Reel to continue.","good");
 });
-
-document.getElementById("openLink").addEventListener("click",function(){
-
- const u=validReel(input.value);
-
- if(!u){
-  show("Enter a valid Instagram URL first.","error");
-  return;
- }
-
- window.open(u.href,"_blank","noopener,noreferrer");
-
+$("openBtn").addEventListener("click",()=>{
+  window.open("https://www.instagram.com/","_blank","noopener,noreferrer");
 });
-
-downloadButton.addEventListener("click",async function(){
-
- const u=validReel(input.value);
-
- if(!u){
-  show("Enter a valid Instagram Reel URL first.","error");
-  return;
- }
-
- downloadButton.disabled=true;
- downloadButton.textContent="Preparing...";
-
- show("Connecting to server...");
-
- try{
-
-  const response=await fetch("/api/download",{
-   method:"POST",
-   headers:{
-    "Content-Type":"application/json"
-   },
-   body:JSON.stringify({
-    url:u.href
-   })
-  });
-
-  if(!response.ok){
-
-   let message="Download failed.";
-
-   try{
-    const data=await response.json();
-    message=data.detail||message;
-   }catch(e){}
-
-   throw new Error(message);
+$("downloadBtn").addEventListener("click",async()=>{
+  const value=$("reelUrl").value.trim();
+  if(!validReel(value)){reelMessage("Please enter a valid HTTPS Instagram Reel or post URL.","error");return}
+  const button=$("downloadBtn");
+  button.disabled=true;
+  reelMessage("Preparing download… Please wait.");
+  try{
+    const response=await fetch("/api/download",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({url:value})
+    });
+    if(!response.ok){
+      let message="Instagram could not provide this Reel. It may be private, restricted, unavailable, or unsupported.";
+      try{const data=await response.json();if(data.detail)message=data.detail}catch{}
+      throw new Error(message);
+    }
+    const blob=await response.blob();
+    if(!blob.size)throw new Error("The downloaded file is empty. Please try again.");
+    const objectUrl=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=objectUrl;a.download="raa-instagram-reel.mp4";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+    reelMessage("Download started. Check your phone's Downloads folder.","good");
+  }catch(error){
+    reelMessage(error.message||"Download failed. Please try again.","error");
+  }finally{button.disabled=false}
+});
+let selectedFile=null, previewUrl=null;
+function clearPreview(){
+  $("imagePreview").classList.remove("show");
+  $("videoPreview").classList.remove("show");
+  $("imagePreview").removeAttribute("src");
+  $("videoPreview").pause();
+  $("videoPreview").removeAttribute("src");
+  $("videoPreview").load();
+  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null}
+}
+$("statusFile").addEventListener("change",()=>{
+  clearPreview();
+  selectedFile=$("statusFile").files && $("statusFile").files[0] || null;
+  $("saveStatusBtn").disabled=!selectedFile;
+  $("waStatus").textContent="";
+  if(!selectedFile){$("fileName").textContent="No file selected";return}
+  if(!(selectedFile.type.startsWith("image/")||selectedFile.type.startsWith("video/"))){
+    selectedFile=null;$("saveStatusBtn").disabled=true;
+    $("fileName").textContent="Unsupported file type";
+    $("waStatus").textContent="Choose an image or video file.";
+    $("waStatus").className="status error";
+    return;
   }
-
-  const blob=await response.blob();
-
-  if(!blob.size){
-   throw new Error("Empty video received.");
+  $("fileName").textContent=selectedFile.name;
+  previewUrl=URL.createObjectURL(selectedFile);
+  if(selectedFile.type.startsWith("image/")){
+    $("imagePreview").src=previewUrl;
+    $("imagePreview").classList.add("show");
+  }else{
+    $("videoPreview").src=previewUrl;
+    $("videoPreview").classList.add("show");
   }
-
-  const objectUrl=URL.createObjectURL(blob);
-
+  $("waStatus").textContent="File selected. Tap Download Status to save it.";
+  $("waStatus").className="status good";
+});
+$("saveStatusBtn").addEventListener("click",()=>{
+  if(!selectedFile)return;
+  const url=URL.createObjectURL(selectedFile);
   const a=document.createElement("a");
-  a.href=objectUrl;
-  a.download="raa-instagram-reel.mp4";
-
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-
-  setTimeout(()=>{
-   URL.revokeObjectURL(objectUrl);
-  },60000);
-
-  show(
-   "Download completed. Check your Downloads folder.",
-   "success"
-  );
-
- }catch(e){
-
-  show(
-   e.message||"Download failed. Reel may be unavailable.",
-   "error"
-  );
-
- }finally{
-
-  downloadButton.disabled=false;
-  downloadButton.textContent="Download Reel";
-
- }
-
+  const safeName=selectedFile.name.replace(/[^\w.\-() ]/g,"_").slice(0,120)||"whatsapp-status";
+  a.href=url;a.download=safeName;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  $("waStatus").textContent="Download started. Check your phone's Downloads folder.";
+  $("waStatus").className="status good";
 });
+window.addEventListener("pagehide",clearPreview);
 </script>
-
 </body>
 </html>
