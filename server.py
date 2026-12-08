@@ -11,6 +11,9 @@ import tempfile
 import zipfile
 import threading
 import asyncio
+import json
+import subprocess
+import mimetypes
 
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -38,12 +41,12 @@ from pydantic import BaseModel, Field
 
 
 # ============================================================
-# R.A.A SMART MEDIA HUB — NEXUS V10.1
+# R.A.A SMART MEDIA HUB — NEXUS V10.2
 # A1 EXPRESS
 # ============================================================
 
 APP_NAME = "R.A.A Smart Media Hub"
-APP_VERSION = "10.1.0"
+APP_VERSION = "10.2.0"
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -137,6 +140,9 @@ async def lifespan(app: FastAPI):
         APP_NAME,
         APP_VERSION,
     )
+
+    logger.info("FFmpeg: %s", shutil.which("ffmpeg"))
+    logger.info("FFprobe: %s", shutil.which("ffprobe"))
 
     yield
 
@@ -244,7 +250,6 @@ def serve_file(
 def serve_icon(filename: str):
     path = BASE_DIR / filename
 
-    # Use the main logo if a size-specific icon is absent.
     if not path.is_file():
         path = BASE_DIR / "logo.png"
 
@@ -370,19 +375,10 @@ async def sitemap():
 
 # ============================================================
 # ANDROID / PWA SHARE TARGET
-# IMPORTANT: NO REDIRECT
 # ============================================================
 
 @app.get("/share", include_in_schema=False)
 async def receive_share(request: Request):
-    """
-    Serve the app directly at /share.
-
-    Keep the original query parameters so the frontend
-    can read title, text and url from window.location.
-    Avoid the previous 303 redirect to the homepage.
-    """
-
     return serve_file(
         "index.html",
         "text/html",
@@ -467,7 +463,7 @@ def validate_instagram_url(raw_url: str) -> str:
 
 
 # ============================================================
-# FFMPEG DETECTION
+# FFMPEG + FFPROBE
 # ============================================================
 
 FFMPEG_PATH = shutil.which("ffmpeg")
@@ -476,6 +472,73 @@ FFPROBE_PATH = shutil.which("ffprobe")
 
 def ffmpeg_available() -> bool:
     return bool(FFMPEG_PATH)
+
+
+def ffprobe_available() -> bool:
+    return bool(FFPROBE_PATH)
+
+
+def get_media_streams(file_path: str) -> list[str]:
+    if not FFPROBE_PATH:
+        raise RuntimeError(
+            "FFprobe is unavailable on the server."
+        )
+
+    result = subprocess.run(
+        [
+            FFPROBE_PATH,
+            "-v", "error",
+            "-show_entries", "stream=codec_type",
+            "-of", "json",
+            file_path,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+
+    data = json.loads(result.stdout)
+
+    return [
+        stream.get("codec_type")
+        for stream in data.get("streams", [])
+    ]
+
+
+def verify_video_has_audio(file_path: str) -> bool:
+    streams = get_media_streams(file_path)
+
+    return (
+        "video" in streams
+        and "audio" in streams
+    )
+
+
+def verify_audio_file(file_path: str) -> bool:
+    streams = get_media_streams(file_path)
+
+    return (
+        "audio" in streams
+        and "video" not in streams
+    )
+
+
+def check_media_dependencies(media_type: str) -> None:
+    if media_type not in {"video", "audio"}:
+        return
+
+    if not ffmpeg_available():
+        raise HTTPException(
+            status_code=503,
+            detail="FFmpeg is not installed on the server.",
+        )
+
+    if not ffprobe_available():
+        raise HTTPException(
+            status_code=503,
+            detail="FFprobe is not installed on the server.",
+        )
 
 
 # ============================================================
@@ -495,11 +558,6 @@ def cleanup_directory(directory: str) -> None:
 
 
 async def finish_download(directory: str) -> None:
-    """
-    Called after FileResponse finishes sending the file.
-    Keep the download slot occupied until transfer completion.
-    """
-
     try:
         await run_in_threadpool(
             cleanup_directory,
@@ -533,10 +591,8 @@ def find_media_files(
 
     if media_type == "video":
         allowed = VIDEO_EXTENSIONS
-
     elif media_type == "photo":
         allowed = IMAGE_EXTENSIONS
-
     else:
         allowed = AUDIO_EXTENSIONS
 
@@ -567,7 +623,7 @@ def find_media_files(
 
 
 # ============================================================
-# YT-DLP CONFIGURATION
+# YT-DLP CONFIGURATION — VIDEO + AUDIO
 # ============================================================
 
 def build_ytdlp_options(
@@ -584,22 +640,22 @@ def build_ytdlp_options(
         "outtmpl": output_template,
 
         "quiet": True,
-        "no_warnings": True,
+        "no_warnings": False,
         "noprogress": True,
 
         "noplaylist": False,
         "playlistend": MAX_PLAYLIST_ITEMS,
 
-        "ignoreerrors": True,
+        "ignoreerrors": False,
 
         "cachedir": False,
         "restrictfilenames": True,
 
-        "socket_timeout": 20,
+        "socket_timeout": 25,
 
-        "retries": 2,
-        "fragment_retries": 2,
-        "extractor_retries": 2,
+        "retries": 3,
+        "fragment_retries": 3,
+        "extractor_retries": 3,
 
         "concurrent_fragment_downloads": 2,
 
@@ -614,23 +670,19 @@ def build_ytdlp_options(
         "continuedl": False,
     }
 
-    if FFMPEG_PATH:
-        options["ffmpeg_location"] = FFMPEG_PATH
+    options["ffmpeg_location"] = FFMPEG_PATH
 
     if payload.media_type == "video":
 
-        if ffmpeg_available():
-            options["format"] = (
-                f"bv*[height<={payload.quality}]+ba/"
-                f"b[height<={payload.quality}]/best"
-            )
+        # Prefer separate video and audio streams.
+        # Fall back to a combined format when available.
+        options["format"] = (
+            f"bestvideo[height<={payload.quality}]"
+            "+bestaudio/"
+            f"best[height<={payload.quality}]/best"
+        )
 
-            options["merge_output_format"] = "mp4"
-
-        else:
-            options["format"] = (
-                f"best[height<={payload.quality}]/best"
-            )
+        options["merge_output_format"] = "mp4"
 
     elif payload.media_type == "photo":
 
@@ -642,15 +694,6 @@ def build_ytdlp_options(
         )
 
     elif payload.media_type == "audio":
-
-        if not ffmpeg_available():
-            raise HTTPException(
-                status_code=503,
-                detail=(
-                    "Audio conversion requires "
-                    "FFmpeg on the server."
-                ),
-            )
 
         options["format"] = "bestaudio/best"
 
@@ -668,7 +711,7 @@ def build_ytdlp_options(
 
 
 # ============================================================
-# DOWNLOAD ENGINE
+# DOWNLOAD ENGINE — V10.2
 # ============================================================
 
 def create_download(
@@ -694,6 +737,8 @@ def create_download(
                 detail="Unsupported audio bitrate.",
             )
 
+        check_media_dependencies(payload.media_type)
+
         options = build_ytdlp_options(
             temp_directory,
             payload,
@@ -717,7 +762,46 @@ def create_download(
                 "No supported media files were produced."
             )
 
-        # One file: return directly.
+        # Verify every video contains both video and audio.
+        if payload.media_type == "video":
+            for file_path in files:
+                try:
+                    valid = verify_video_has_audio(
+                        str(file_path)
+                    )
+                except Exception:
+                    logger.exception(
+                        "Could not verify video streams: %s",
+                        file_path.name,
+                    )
+                    valid = False
+
+                if not valid:
+                    raise RuntimeError(
+                        "Downloaded video is missing a valid audio stream. "
+                        "The server rejected the silent video."
+                    )
+
+        # Verify every audio output is a valid audio-only file.
+        if payload.media_type == "audio":
+            for file_path in files:
+                try:
+                    valid = verify_audio_file(
+                        str(file_path)
+                    )
+                except Exception:
+                    logger.exception(
+                        "Could not verify audio file: %s",
+                        file_path.name,
+                    )
+                    valid = False
+
+                if not valid:
+                    raise RuntimeError(
+                        "MP3 conversion failed or produced an invalid file."
+                    )
+
+        # Single file: return directly.
         if len(files) == 1:
             selected = files[0]
 
@@ -733,7 +817,7 @@ def create_download(
                 payload.media_type,
             )
 
-        # Validate combined size before creating ZIP.
+        # Multiple files: package into ZIP.
         total_size = sum(
             file_path.stat().st_size
             for file_path in files
@@ -785,10 +869,9 @@ def create_download(
         cleanup_directory(temp_directory)
         raise
 
-    except Exception as error:
-        logger.warning(
-            "Media extraction failed: %s",
-            type(error).__name__,
+    except Exception:
+        logger.exception(
+            "Media extraction or verification failed"
         )
 
         cleanup_directory(temp_directory)
@@ -796,9 +879,10 @@ def create_download(
         raise HTTPException(
             status_code=502,
             detail=(
-                "Instagram could not provide this media. "
-                "The post may be private, unavailable, "
-                "unsupported, or temporarily rate-limited."
+                "Media processing failed. The Instagram source "
+                "may be unavailable, restricted, missing audio, "
+                "or temporarily rate-limited. Please try another "
+                "public post or try again later."
             ),
         )
 
@@ -873,7 +957,10 @@ async def download_media(
             )
 
         else:
-            response_type = "video/mp4"
+            response_type = (
+                mimetypes.guess_type(file_path)[0]
+                or "application/octet-stream"
+            )
 
         response = FileResponse(
             path=file_path,
@@ -945,7 +1032,7 @@ async def api_status():
         "status": "online",
 
         "ffmpeg_available": ffmpeg_available(),
-        "ffprobe_available": bool(FFPROBE_PATH),
+        "ffprobe_available": ffprobe_available(),
 
         "supported_media": [
             "video",
