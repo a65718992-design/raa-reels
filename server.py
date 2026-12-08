@@ -165,9 +165,7 @@ def admin_dashboard(
 <title>R.A.A NEXUS Admin</title>
 
 <style>
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -234,13 +232,8 @@ h1 {
     font-weight: bold;
 }
 
-.green {
-    color: #67f58a;
-}
-
-.red {
-    color: #ff7777;
-}
+.green { color: #67f58a; }
+.red { color: #ff7777; }
 
 .section {
     margin-top: 18px;
@@ -268,28 +261,18 @@ button {
 }
 
 @media(max-width:500px) {
-    body {
-        padding: 12px;
-    }
-
+    body { padding: 12px; }
     .grid {
         grid-template-columns: 1fr 1fr;
         gap: 9px;
     }
-
-    .card {
-        padding: 14px;
-    }
-
-    .number {
-        font-size: 25px;
-    }
+    .card { padding: 14px; }
+    .number { font-size: 25px; }
 }
 </style>
 </head>
 
 <body>
-
 <div class="container">
 
 <header>
@@ -339,11 +322,9 @@ button {
 
 <script>
 async function loadStats() {
-
     const status = document.getElementById("status");
 
     try {
-
         const response = await fetch("/admin/stats", {
             cache: "no-store"
         });
@@ -381,9 +362,7 @@ async function loadStats() {
         status.textContent = "● SYSTEM ONLINE";
 
     } catch (error) {
-
         status.textContent = "● CONNECTION ERROR";
-
     }
 }
 
@@ -420,6 +399,37 @@ def get_logo():
     return FileResponse(
         str(Path(__file__).with_name("logo.png")),
         media_type="image/png"
+    )
+
+
+# ==========================================
+# PWA MANIFEST ROUTE
+# ==========================================
+
+@app.get("/manifest.json")
+def get_manifest():
+
+    return FileResponse(
+        str(Path(__file__).with_name("manifest.json")),
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "no-cache"}
+    )
+
+
+# ==========================================
+# PWA SERVICE WORKER ROUTE
+# ==========================================
+
+@app.get("/sw.js")
+def get_service_worker():
+
+    return FileResponse(
+        str(Path(__file__).with_name("sw.js")),
+        media_type="application/javascript",
+        headers={
+            "Cache-Control": "no-cache",
+            "Service-Worker-Allowed": "/"
+        }
     )
 
 
