@@ -3,7 +3,7 @@
   "id": "/",
   "name": "R.A.A Smart Media Hub",
   "short_name": "R.A.A Reels",
-  "description": "R.A.A Smart Media Hub by A1 Express. A lightweight mobile media utility for accessible Instagram photos, videos and audio.",
+  "description": "R.A.A Smart Media Hub by A1 Express. Fast, lightweight Instagram photo, carousel, video and audio downloader with Android sharing support.",
   "lang": "en",
   "dir": "ltr",
 
@@ -61,9 +61,9 @@
 
   "shortcuts": [
     {
-      "name": "Open Downloader",
+      "name": "Download Instagram Media",
       "short_name": "Downloader",
-      "description": "Open Instagram media downloader",
+      "description": "Open R.A.A Instagram media downloader",
       "url": "/?action=download",
       "icons": [
         {
@@ -74,9 +74,9 @@
       ]
     },
     {
-      "name": "Open History",
+      "name": "Download History",
       "short_name": "History",
-      "description": "View recent download history",
+      "description": "View recent downloads and favourites",
       "url": "/?action=history",
       "icons": [
         {
