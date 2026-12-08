@@ -19,7 +19,7 @@ from starlette.background import BackgroundTask
 # ==========================================
 # R.A.A REELS - NEXUS API
 # ==========================================
-app = FastAPI(title="R.A.A Reels NEXUS", version="2.2.0")
+app = FastAPI(title="R.A.A Reels NEXUS", version="2.2.1")
 logger = logging.getLogger("uvicorn.error")
 security = HTTPBasic(auto_error=False)
 BASE_DIR = Path(__file__).resolve().parent
@@ -56,7 +56,6 @@ async def security_monitor(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-    # Render terminates HTTPS at its proxy; this header is appropriate there.
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
@@ -109,6 +108,13 @@ def share_page():
     return serve_file("index.html", "text/html", "no-store")
 
 
+# Google Search Console HTML-file verification.
+# The verification file must exist beside server.py in the repository root.
+@app.get("/google7d127fb98c7d043a.html")
+def google_site_verification():
+    return serve_file("google7d127fb98c7d043a.html", "text/html", "no-store")
+
+
 @app.get("/logo.png")
 def get_logo():
     return serve_file("logo.png", "image/png", "public, max-age=86400")
@@ -151,7 +157,6 @@ def validate_instagram_url(raw: str) -> str:
         raise HTTPException(status_code=400, detail="The Instagram link format is not supported.")
     if not INSTAGRAM_PATH.fullmatch(parsed.path):
         raise HTTPException(status_code=400, detail="Paste a valid Instagram Reel or post URL.")
-    # Remove tracking query/fragment. The Reel/post shortcode is sufficient.
     return f"https://www.instagram.com{parsed.path.rstrip('/')}/"
 
 
@@ -232,7 +237,6 @@ def make_download(url: str, media_type: str, quality: int, audio_bitrate: int, p
             "merge_output_format": "mp4",
         })
     else:
-        # Without FFmpeg, request one already-muxed stream to avoid a merge failure.
         options.update({"format": f"best[height<={quality}]/best", "logger": logger})
 
     try:
@@ -265,8 +269,6 @@ def make_download(url: str, media_type: str, quality: int, audio_bitrate: int, p
         shutil.rmtree(temp_dir, ignore_errors=True)
         raise
     except Exception as exc:
-        # Keep the detailed exception in Render logs, but return a useful,
-        # non-sensitive explanation to the phone UI.
         logger.exception("Instagram processing failed (%s): %s", type(exc).__name__, exc)
         shutil.rmtree(temp_dir, ignore_errors=True)
         raise HTTPException(status_code=422, detail=explain_download_error(exc, media_type)) from exc
