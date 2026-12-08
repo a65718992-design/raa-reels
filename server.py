@@ -1,4 +1,3 @@
-
 import os
 import re
 import shutil
@@ -390,6 +389,18 @@ def home():
     return FileResponse(
         str(Path(__file__).with_name("index.html")),
         media_type="text/html"
+    )
+
+
+# Instagram / Android PWA Share Target route.
+# The shared URL query parameters are preserved in the browser address.
+@app.get("/share")
+def share_page():
+
+    return FileResponse(
+        str(Path(__file__).with_name("index.html")),
+        media_type="text/html",
+        headers={"Cache-Control": "no-store"}
     )
 
 
