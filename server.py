@@ -10,10 +10,10 @@ import logging
 import tempfile
 import zipfile
 import threading
+import asyncio
 
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
-from collections import defaultdict, deque
+from urllib.parse import urlsplit
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -29,8 +29,6 @@ from fastapi.responses import (
     FileResponse,
     HTMLResponse,
     PlainTextResponse,
-    RedirectResponse,
-    JSONResponse,
 )
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -40,19 +38,18 @@ from pydantic import BaseModel, Field
 
 
 # ============================================================
-# R.A.A SMART MEDIA HUB — NEXUS BACKEND
+# R.A.A SMART MEDIA HUB — NEXUS V10.1
 # A1 EXPRESS
 # ============================================================
 
 APP_NAME = "R.A.A Smart Media Hub"
-APP_VERSION = "3.0.0"
+APP_VERSION = "10.1.0"
 
 BASE_DIR = Path(__file__).resolve().parent
 
 MAX_FILE_SIZE = 250 * 1024 * 1024
 MAX_PLAYLIST_ITEMS = 30
 MAX_CONCURRENT_DOWNLOADS = 2
-DOWNLOAD_TIMEOUT = 240
 
 ALLOWED_QUALITIES = {
     144, 240, 360, 480, 720, 1080, 1440, 2160
@@ -97,7 +94,7 @@ logger = logging.getLogger("raa")
 # RUNTIME STATE
 # ============================================================
 
-download_semaphore = __import__("asyncio").Semaphore(
+download_semaphore = asyncio.Semaphore(
     MAX_CONCURRENT_DOWNLOADS
 )
 
@@ -123,14 +120,14 @@ def stats_snapshot() -> dict:
         result = dict(STATS)
 
     result["uptime_seconds"] = int(
-        time.time() - STATS["started_at"]
+        time.time() - result["started_at"]
     )
 
     return result
 
 
 # ============================================================
-# FASTAPI APP
+# FASTAPI LIFESPAN
 # ============================================================
 
 @asynccontextmanager
@@ -148,7 +145,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="R.A.A Reels NEXUS",
-    description="Lightweight Instagram media processing backend.",
+    description="R.A.A Smart Media Hub backend.",
     version=APP_VERSION,
     lifespan=lifespan,
     docs_url=None,
@@ -161,7 +158,7 @@ app = FastAPI(
 # ============================================================
 
 allowed_origins = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.getenv(
         "ALLOWED_ORIGINS",
         "https://raa-reels.onrender.com",
@@ -190,7 +187,10 @@ async def security_middleware(request: Request, call_next):
 
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+
+    response.headers["Referrer-Policy"] = (
+        "strict-origin-when-cross-origin"
+    )
 
     response.headers["Permissions-Policy"] = (
         "camera=(), microphone=(), geolocation=()"
@@ -198,15 +198,24 @@ async def security_middleware(request: Request, call_next):
 
     response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
 
-    if request.url.path.startswith("/api/"):
+    path = request.url.path
+
+    if path.startswith("/api/") or path == "/share":
         response.headers["Cache-Control"] = "no-store"
         response.headers["Pragma"] = "no-cache"
+
+    if path == "/sw.js":
+        response.headers["Service-Worker-Allowed"] = "/"
+        response.headers["Cache-Control"] = "no-cache"
+
+    if path == "/manifest.json":
+        response.headers["Cache-Control"] = "no-cache"
 
     return response
 
 
 # ============================================================
-# STATIC FILE HELPER
+# STATIC FILE HELPERS
 # ============================================================
 
 def serve_file(
@@ -226,7 +235,31 @@ def serve_file(
         path=str(path),
         media_type=media_type,
         headers={
-            "Cache-Control": cache_control
+            "Cache-Control": cache_control,
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+def serve_icon(filename: str):
+    path = BASE_DIR / filename
+
+    # Use the main logo if a size-specific icon is absent.
+    if not path.is_file():
+        path = BASE_DIR / "logo.png"
+
+    if not path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="App icon is unavailable.",
+        )
+
+    return FileResponse(
+        path=str(path),
+        media_type="image/png",
+        headers={
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
         },
     )
 
@@ -237,6 +270,15 @@ def serve_file(
 
 @app.get("/", include_in_schema=False)
 async def homepage():
+    return serve_file(
+        "index.html",
+        "text/html",
+        "no-cache",
+    )
+
+
+@app.get("/index.html", include_in_schema=False)
+async def index_page():
     return serve_file(
         "index.html",
         "text/html",
@@ -264,25 +306,28 @@ async def service_worker():
 
 @app.get("/logo.png", include_in_schema=False)
 async def logo():
-    return serve_file("logo.png", "image/png")
+    return serve_icon("logo.png")
 
 
 @app.get("/logo-192.png", include_in_schema=False)
 async def logo_192():
-    return serve_file("logo-192.png", "image/png")
+    return serve_icon("logo-192.png")
 
 
 @app.get("/logo-512.png", include_in_schema=False)
 async def logo_512():
-    return serve_file("logo-512.png", "image/png")
+    return serve_icon("logo-512.png")
 
 
 @app.get("/logo-maskable-512.png", include_in_schema=False)
 async def logo_maskable():
-    return serve_file("logo-maskable-512.png", "image/png")
+    return serve_icon("logo-maskable-512.png")
 
 
-@app.get("/google7d127fb98c7d043a.html", include_in_schema=False)
+@app.get(
+    "/google7d127fb98c7d043a.html",
+    include_in_schema=False,
+)
 async def google_verification():
     return serve_file(
         "google7d127fb98c7d043a.html",
@@ -325,20 +370,23 @@ async def sitemap():
 
 # ============================================================
 # ANDROID / PWA SHARE TARGET
+# IMPORTANT: NO REDIRECT
 # ============================================================
 
 @app.get("/share", include_in_schema=False)
 async def receive_share(request: Request):
-    query = request.url.query
+    """
+    Serve the app directly at /share.
 
-    destination = "/"
+    Keep the original query parameters so the frontend
+    can read title, text and url from window.location.
+    Avoid the previous 303 redirect to the homepage.
+    """
 
-    if query:
-        destination += "?" + query
-
-    return RedirectResponse(
-        url=destination,
-        status_code=303,
+    return serve_file(
+        "index.html",
+        "text/html",
+        "no-store",
     )
 
 
@@ -388,7 +436,9 @@ def validate_instagram_url(raw_url: str) -> str:
         if parsed.scheme.lower() not in {"http", "https"}:
             raise ValueError("Invalid URL scheme")
 
-        if parsed.hostname not in ALLOWED_HOSTS:
+        hostname = (parsed.hostname or "").lower()
+
+        if hostname not in ALLOWED_HOSTS:
             raise ValueError("Unsupported website")
 
         if parsed.username or parsed.password:
@@ -400,21 +450,19 @@ def validate_instagram_url(raw_url: str) -> str:
         if not INSTAGRAM_PATH.fullmatch(parsed.path):
             raise ValueError("Unsupported Instagram link")
 
-        # Remove tracking parameters and normalize HTTPS.
-        clean_url = urlunsplit((
-            "https",
-            "www.instagram.com",
-            parsed.path.rstrip("/") + "/",
-            "",
-            "",
-        ))
-
-        return clean_url
+        return (
+            "https://www.instagram.com"
+            + parsed.path.rstrip("/")
+            + "/"
+        )
 
     except (ValueError, TypeError):
         raise HTTPException(
             status_code=400,
-            detail="Enter a valid public Instagram post or Reel URL.",
+            detail=(
+                "Enter a valid public Instagram post "
+                "or Reel URL."
+            ),
         )
 
 
@@ -441,7 +489,27 @@ def cleanup_directory(directory: str) -> None:
             ignore_errors=True,
         )
     except Exception:
-        logger.exception("Temporary directory cleanup failed")
+        logger.exception(
+            "Temporary directory cleanup failed"
+        )
+
+
+async def finish_download(directory: str) -> None:
+    """
+    Called after FileResponse finishes sending the file.
+    Keep the download slot occupied until transfer completion.
+    """
+
+    try:
+        await run_in_threadpool(
+            cleanup_directory,
+            directory,
+        )
+
+    finally:
+        update_stats("downloads_completed")
+        update_stats("active_downloads", -1)
+        download_semaphore.release()
 
 
 def safe_filename(value: str, fallback: str) -> str:
@@ -473,23 +541,27 @@ def find_media_files(
         allowed = AUDIO_EXTENSIONS
 
     root = Path(directory)
-
     files = []
 
     for path in root.rglob("*"):
         if not path.is_file():
             continue
 
+        try:
+            size = path.stat().st_size
+        except OSError:
+            continue
+
         if path.suffix.lower() not in allowed:
             continue
 
-        if path.stat().st_size <= 0:
-            continue
-
-        if path.stat().st_size > MAX_FILE_SIZE:
+        if size <= 0 or size > MAX_FILE_SIZE:
             continue
 
         files.append(path)
+
+        if len(files) >= MAX_PLAYLIST_ITEMS:
+            break
 
     return sorted(files)
 
@@ -504,8 +576,8 @@ def build_ytdlp_options(
 ) -> dict:
 
     output_template = str(
-        Path(output_directory) /
-        "%(title).80B_%(id)s.%(ext)s"
+        Path(output_directory)
+        / "%(title).80B_%(id)s.%(ext)s"
     )
 
     options = {
@@ -521,7 +593,6 @@ def build_ytdlp_options(
         "ignoreerrors": True,
 
         "cachedir": False,
-
         "restrictfilenames": True,
 
         "socket_timeout": 20,
@@ -575,7 +646,10 @@ def build_ytdlp_options(
         if not ffmpeg_available():
             raise HTTPException(
                 status_code=503,
-                detail="Audio conversion requires FFmpeg on the server.",
+                detail=(
+                    "Audio conversion requires "
+                    "FFmpeg on the server."
+                ),
             )
 
         options["format"] = "bestaudio/best"
@@ -584,7 +658,9 @@ def build_ytdlp_options(
             {
                 "key": "FFmpegExtractAudio",
                 "preferredcodec": "mp3",
-                "preferredquality": str(payload.audio_bitrate),
+                "preferredquality": str(
+                    payload.audio_bitrate
+                ),
             }
         ]
 
@@ -641,7 +717,7 @@ def create_download(
                 "No supported media files were produced."
             )
 
-        # One file: send directly.
+        # One file: return directly.
         if len(files) == 1:
             selected = files[0]
 
@@ -657,9 +733,20 @@ def create_download(
                 payload.media_type,
             )
 
-        # Multiple photos/videos/audio files:
-        # package them into one ZIP.
-        zip_path = Path(temp_directory) / "RAA_Media.zip"
+        # Validate combined size before creating ZIP.
+        total_size = sum(
+            file_path.stat().st_size
+            for file_path in files
+        )
+
+        if total_size > MAX_FILE_SIZE:
+            raise RuntimeError(
+                "Combined media exceeds the 250 MB limit."
+            )
+
+        zip_path = (
+            Path(temp_directory) / "RAA_Media.zip"
+        )
 
         with zipfile.ZipFile(
             zip_path,
@@ -668,7 +755,10 @@ def create_download(
             allowZip64=True,
         ) as archive:
 
-            for index, file_path in enumerate(files, start=1):
+            for index, file_path in enumerate(
+                files,
+                start=1,
+            ):
                 archive_name = (
                     f"{index:02d}_"
                     f"{safe_filename(file_path.name, 'media')}"
@@ -723,30 +813,44 @@ async def download_media(
 ):
 
     update_stats("downloads_started")
-    update_stats("active_downloads")
 
     acquired = False
+    active_counted = False
+    handed_to_response = False
+    temp_directory = None
 
     try:
         try:
-            await __import__("asyncio").wait_for(
+            await asyncio.wait_for(
                 download_semaphore.acquire(),
                 timeout=10,
             )
+
             acquired = True
 
-        except TimeoutError:
+        except asyncio.TimeoutError:
             raise HTTPException(
                 status_code=429,
-                detail="Download server is busy. Please try again shortly.",
+                detail=(
+                    "Download server is busy. "
+                    "Please try again shortly."
+                ),
             )
+
+        update_stats("active_downloads")
+        active_counted = True
 
         result = await run_in_threadpool(
             create_download,
             payload,
         )
 
-        file_path, temp_directory, filename, media_type = result
+        (
+            file_path,
+            temp_directory,
+            filename,
+            media_type,
+        ) = result
 
         if media_type == "zip":
             response_type = "application/zip"
@@ -763,14 +867,15 @@ async def download_media(
                 ".png": "image/png",
                 ".webp": "image/webp",
                 ".avif": "image/avif",
-            }.get(extension, "application/octet-stream")
+            }.get(
+                extension,
+                "application/octet-stream",
+            )
 
         else:
             response_type = "video/mp4"
 
-        update_stats("downloads_completed")
-
-        return FileResponse(
+        response = FileResponse(
             path=file_path,
             media_type=response_type,
             filename=filename,
@@ -779,10 +884,14 @@ async def download_media(
                 "X-Content-Type-Options": "nosniff",
             },
             background=BackgroundTask(
-                cleanup_directory,
+                finish_download,
                 temp_directory,
             ),
         )
+
+        handed_to_response = True
+
+        return response
 
     except HTTPException:
         update_stats("downloads_failed")
@@ -791,7 +900,9 @@ async def download_media(
     except Exception:
         update_stats("downloads_failed")
 
-        logger.exception("Unexpected download API error")
+        logger.exception(
+            "Unexpected download API error"
+        )
 
         raise HTTPException(
             status_code=500,
@@ -799,10 +910,18 @@ async def download_media(
         )
 
     finally:
-        if acquired:
-            download_semaphore.release()
+        if not handed_to_response:
+            if temp_directory:
+                await run_in_threadpool(
+                    cleanup_directory,
+                    temp_directory,
+                )
 
-        update_stats("active_downloads", -1)
+            if active_counted:
+                update_stats("active_downloads", -1)
+
+            if acquired:
+                download_semaphore.release()
 
 
 # ============================================================
@@ -824,16 +943,26 @@ async def api_status():
         "application": APP_NAME,
         "version": APP_VERSION,
         "status": "online",
+
         "ffmpeg_available": ffmpeg_available(),
         "ffprobe_available": bool(FFPROBE_PATH),
+
         "supported_media": [
             "video",
             "photo",
             "audio",
             "carousel_zip",
         ],
-        "maximum_file_size_mb": MAX_FILE_SIZE // (1024 * 1024),
-        "maximum_concurrent_downloads": MAX_CONCURRENT_DOWNLOADS,
+
+        "maximum_file_size_mb": (
+            MAX_FILE_SIZE // (1024 * 1024)
+        ),
+
+        "maximum_concurrent_downloads": (
+            MAX_CONCURRENT_DOWNLOADS
+        ),
+
+        "share_target_enabled": True,
     }
 
 
@@ -848,7 +977,9 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 
 
 def require_admin(
-    credentials: HTTPBasicCredentials | None = Depends(admin_security),
+    credentials: HTTPBasicCredentials | None = Depends(
+        admin_security
+    ),
 ):
     if not ADMIN_USERNAME or not ADMIN_PASSWORD:
         raise HTTPException(
@@ -887,7 +1018,10 @@ def require_admin(
 # ADMIN DASHBOARD
 # ============================================================
 
-@app.get("/admin", response_class=HTMLResponse)
+@app.get(
+    "/admin",
+    response_class=HTMLResponse,
+)
 async def admin_dashboard(
     _: bool = Depends(require_admin),
 ):
@@ -898,7 +1032,8 @@ async def admin_dashboard(
         <html lang="en">
         <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <meta name="viewport"
+              content="width=device-width,initial-scale=1">
         <meta name="theme-color" content="#09070e">
         <title>R.A.A Admin</title>
         <style>
@@ -916,7 +1051,8 @@ async def admin_dashboard(
           gap:12px
         }
         .card{
-          background:#191321;border:1px solid #392b48;
+          background:#191321;
+          border:1px solid #392b48;
           border-radius:15px;padding:18px
         }
         .value{font-size:25px;font-weight:900}
@@ -927,8 +1063,10 @@ async def admin_dashboard(
           margin:15px 0
         }
         pre{
-          white-space:pre-wrap;overflow-wrap:anywhere;
-          background:#191321;padding:15px;border-radius:12px
+          white-space:pre-wrap;
+          overflow-wrap:anywhere;
+          background:#191321;
+          padding:15px;border-radius:12px
         }
         </style>
         </head>
@@ -936,7 +1074,9 @@ async def admin_dashboard(
         <main>
           <h1>R.A.A NEXUS ADMIN</h1>
           <p>Private server dashboard</p>
-          <button onclick="loadStats()">Refresh statistics</button>
+          <button onclick="loadStats()">
+            Refresh statistics
+          </button>
           <div class="grid" id="stats"></div>
           <h3>Server information</h3>
           <pre id="info">Loading...</pre>
@@ -948,7 +1088,11 @@ async def admin_dashboard(
               fetch('/admin/stats',{cache:'no-store'}),
               fetch('/api/status',{cache:'no-store'})
             ]);
-            if(!a.ok||!b.ok)throw new Error('Request failed');
+
+            if(!a.ok||!b.ok){
+              throw new Error('Request failed');
+            }
+
             const stats=await a.json();
             const status=await b.json();
 
@@ -988,6 +1132,7 @@ async def admin_dashboard(
               'Unable to load dashboard information.';
           }
         }
+
         loadStats();
         </script>
         </body>
@@ -1008,6 +1153,6 @@ async def admin_stats(
 # ============================================================
 
 logger.info(
-    "R.A.A NEXUS backend module loaded: %s",
+    "R.A.A NEXUS backend loaded: %s",
     APP_VERSION,
 )
