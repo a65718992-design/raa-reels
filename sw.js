@@ -1,17 +1,27 @@
 
-const CACHE_NAME = "raa-reels-v1";
+const CACHE_NAME = "raa-smart-hub-v2";
 
 const APP_FILES = [
   "/",
+  "/index.html",
   "/manifest.json",
   "/logo.png"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_FILES))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(async cache => {
+      await Promise.all(
+        APP_FILES.map(async file => {
+          try {
+            await cache.add(file);
+          } catch (error) {
+            console.warn("Could not cache:", file);
+          }
+        })
+      );
+      await self.skipWaiting();
+    })
   );
 });
 
@@ -31,28 +41,48 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
 
-  if (
-    request.method !== "GET" ||
-    url.origin !== self.location.origin ||
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/admin") ||
-    url.pathname === "/health"
-  ) {
-    return;
-  }
+  if (request.method !== "GET") return;
+  if (url.origin !== self.location.origin) return;
+
+  // Never cache download API requests.
+  if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(() =>
-        caches.match("/")
-      )
+      fetch(request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache =>
+              cache.put(request, copy)
+            );
+          }
+          return response;
+        })
+        .catch(async () => {
+          return (
+            await caches.match(request) ||
+            await caches.match("/") ||
+            await caches.match("/index.html")
+          );
+        })
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then(cached =>
-      cached || fetch(request)
-    )
+    caches.match(request).then(cached => {
+      if (cached) return cached;
+
+      return fetch(request).then(response => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache =>
+            cache.put(request, copy)
+          );
+        }
+        return response;
+      });
+    })
   );
 });
