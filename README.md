@@ -1,27 +1,91 @@
-# R.A.A Reels v3.0
+R.A.A ETERYNX V20
 
-## What is included
-- Mobile-first, ad-free black/neon-lime frontend.
-- Instagram public Reel URL validation.
-- FastAPI backend using yt-dlp to attempt downloading public Reels.
-- No Instagram login, cookies, private-account access, or access-control bypass.
+FULL UPGRADE & DEPLOYMENT GUIDE
 
-## Important limitation
-This is a deployable project, not a live hosted service. It cannot download until the backend is deployed and the frontend is served from the same origin (or the frontend fetch URL/CORS configuration is adjusted). Instagram may change its systems or block automated access, so public Reel downloads are not guaranteed. Respect creators' rights and Instagram's terms.
+A1 Express · Smart Media Hub
 
-## Deploy
-1. Create a new web service from this folder using Docker.
-2. Set the service's start command to the Dockerfile default (automatic).
-3. Deploy and wait for the service to become healthy.
-4. Host `index.html` on the same service/domain, or configure a reverse proxy so `/api/*` and `/health` route to this FastAPI app.
-5. Test `https://YOUR-DOMAIN/health`; it should return `{"ok":true,...}`.
-6. Open the website on Android Chrome and test with a public Reel you have permission to download.
+1. V20 Upgrade Files
 
-For a separate frontend domain, set `ALLOWED_ORIGINS` to the exact frontend origin, and change the frontend fetch URL from `/api/download` to `https://YOUR-BACKEND-DOMAIN/api/download`.
+ZIP bundle lo unna files:
 
-## Local test
-```bash
-pip install -r requirements.txt
-uvicorn server:app --host 0.0.0.0 --port 8000
-```
-Then serve `index.html` from the same origin/reverse proxy. Do not expose this service without rate limits if you make it public.
+- "index.html" — V20 premium frontend UI, animations and media controls
+- "sw.js" — V20 service worker with updated cache namespace
+- "eterynx-hero.jpg" — Decorative hero artwork
+
+2. Backup First
+
+Existing project files ni backup chesuko:
+
+- "index.html"
+- "sw.js"
+- "server.py"
+- "manifest.json"
+
+3. Replace and Upload
+
+Project root folder — "server.py" unna same directory — lo:
+
+1. Old "index.html" ni V20 "index.html" tho replace cheyyi.
+2. Old "sw.js" ni V20 "sw.js" tho replace cheyyi.
+3. "eterynx-hero.jpg" ni same folder lo upload cheyyi.
+
+4. Backend Compatibility
+
+Existing V11 backend ni preserve cheyyali.
+
+- Keep "server.py" unchanged.
+- Keep "manifest.json" unchanged for the initial frontend deployment.
+- Keep existing "/api/preview" endpoint.
+- Keep existing "/api/download" endpoint.
+- Existing API request and response contract ni preserve cheyyali.
+
+5. Deploy
+
+1. Updated files ni GitHub project lo commit cheyyi.
+2. Render service redeploy/restart cheyyi.
+3. Deployment successful ayyaka website ni Chrome lo open cheyyi.
+4. Old cached UI kanipisthe site data/cache clear chesi reload cheyyi.
+
+6. ETERYNX V20 Testing Checklist
+
+- [ ] Website opens correctly.
+- [ ] V20 design loads.
+- [ ] Animations display correctly.
+- [ ] Instagram link paste works.
+- [ ] Media preview works.
+- [ ] Video download works.
+- [ ] Audio MP3 download works.
+- [ ] Photo JPG download works.
+- [ ] Carousel item selection works.
+- [ ] Downloaded file opens correctly.
+- [ ] Android Chrome download behavior verified.
+
+7. Important Download Notes
+
+- Instagram access depends on Instagram availability, privacy restrictions, rate limits and yt-dlp compatibility.
+- No downloader can guarantee every Instagram post.
+- Multi-item carousel posts require selecting an item before downloading with the supplied V11 backend.
+- Download progress measures bytes received by the browser, not guaranteed Gallery storage.
+- Android browser download behavior may save files to the Downloads folder.
+- MP3 conversion and video merging depend on FFmpeg availability.
+
+8. Optional App Branding Upgrade
+
+To display ETERYNX V20 as the installed app name, update "manifest.json" separately:
+
+- "name"
+- "short_name"
+- "theme_color"
+
+Do this only after the frontend deployment is verified.
+
+9. Version Information
+
+Project: R.A.A ETERYNX
+Frontend: V20
+Backend: V11
+Developer Credit: A1 Express
+Platform: Render + FastAPI + PWA
+Main APIs: "/api/preview" and "/api/download"
+
+Upgrade principle: Preserve the working backend, upgrade the frontend, and verify every download type before calling the release complete.
