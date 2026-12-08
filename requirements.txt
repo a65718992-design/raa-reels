@@ -1,6 +1,8 @@
-# R.A.A Smart Media Hub — V11.0.0
-# A1 EXPRESS
+
+# R.A.A ETERYNX V20 — A1 Express
+# Adaptive Hybrid Media Extraction
 
 fastapi
 uvicorn[standard]
 yt-dlp
+gallery-dl
