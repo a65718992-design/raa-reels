@@ -1,623 +1,77 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#09070e">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="R.A.A Smart Media Hub — a mobile-friendly tool for downloading accessible public Instagram photos, videos and audio.">
-<meta name="robots" content="index,follow">
+<meta name="description" content="R.A.A Smart Media Hub by A1 Express — download accessible public Instagram photos, videos and audio.">
 <meta name="author" content="A1 Express">
-<link rel="canonical" href="https://raa-reels.onrender.com/">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/logo.png">
-<link rel="apple-touch-icon" href="/logo.png">
-<meta property="og:type" content="website">
-<meta property="og:title" content="R.A.A Reels — Smart Media Hub">
-<meta property="og:description" content="Your simple Instagram media companion.">
-<meta property="og:url" content="https://raa-reels.onrender.com/">
-<meta property="og:image" content="https://raa-reels.onrender.com/logo.png">
 <title>R.A.A Reels — Smart Media Hub</title>
 <style>
-:root{color-scheme:dark;--bg:#09070e;--panel:#15101d;--panel2:#1d1528;--line:#342640;--purple:#a66ce0;--gold:#e8c77e;--white:#faf7ff;--muted:#a99db7;--green:#75dfac;--red:#ff8585;--radius:19px}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#362047 0%,transparent 45%),var(--bg);color:var(--white);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
-button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.app{width:min(100% - 28px,690px);margin:auto;padding:15px 0 calc(40px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 23px}
-.brand{display:flex;align-items:center;gap:11px;min-width:0}
-.logo{width:47px;height:47px;border-radius:15px;object-fit:cover;background:var(--panel2);border:1px solid var(--line);animation:logoGlow 3.5s ease-in-out infinite alternate}
-@keyframes logoGlow{from{box-shadow:0 0 3px #a66ce022}to{box-shadow:0 0 13px #a66ce077,0 0 22px #e8c77e22}}
-.brand-name{font-size:18px;font-weight:900;letter-spacing:.7px}.brand-sub{font-size:10px;color:var(--muted);letter-spacing:1px}
-.header-actions{display:flex;gap:7px}
-.small-btn{border:1px solid var(--line);background:var(--panel);color:var(--white);border-radius:11px;padding:9px 11px;font-size:11px;font-weight:800;transition:transform .18s ease,border-color .18s ease,background .18s ease}
-.hero{text-align:center;padding:18px 4px 25px}
-.eyebrow{display:inline-block;border:1px solid #65447d;color:var(--gold);background:#21152c;border-radius:30px;padding:5px 13px;font-size:10px;letter-spacing:1.3px;font-weight:900}
-h1{font-size:clamp(31px,8vw,45px);line-height:1.12;margin:17px 0 10px;letter-spacing:-1.5px}
-.gradient{background:linear-gradient(100deg,#dcbaff,#edcb7f);color:transparent;background-clip:text;-webkit-background-clip:text}
-.hero p{color:var(--muted);font-size:13px;max-width:430px;margin:auto}
-.panel{background:linear-gradient(145deg,#191321,#110d18);border:1px solid var(--line);border-radius:var(--radius);padding:19px;box-shadow:0 12px 35px #0003;animation:panelEntrance .45s ease both}
-@keyframes panelEntrance{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-.panel-head{display:flex;align-items:center;gap:11px;margin-bottom:18px}
-.panel-icon{width:40px;height:40px;display:grid;place-items:center;background:#30203e;border-radius:12px;font-size:19px}
-.panel-head h2{font-size:17px;margin:0}.panel-head p{font-size:11px;color:var(--muted);margin:2px 0 0}
-.label{display:block;font-size:12px;font-weight:800;color:#ded3e9;margin-bottom:8px}
-.url-row{display:flex;gap:8px}
-.url-input{width:100%;min-width:0;height:51px;background:#0b0810;border:1px solid #493752;border-radius:12px;padding:0 13px;color:white;font-size:13px;transition:border-color .2s ease,box-shadow .2s ease}
-.url-input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #a66ce022;outline:none}
-.url-input::placeholder{color:#776b80}
-.paste{flex-shrink:0;padding:0 14px;border-radius:12px;background:#30203e;border:1px solid #5a3c70;color:#e9d9f6;font-size:12px;font-weight:800}
-.hint{font-size:10px;color:var(--muted);margin:8px 2px 0}
-.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
-.type{background:#100c16;border:1px solid var(--line);border-radius:13px;min-height:70px;color:var(--muted);font-size:11px;font-weight:800;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;transition:background .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .18s ease}
-.type .symbol{font-size:21px;transition:transform .2s ease}
-.type.active{background:#2a1b38;color:white;border-color:var(--purple);box-shadow:inset 0 0 0 1px #a66ce044,0 0 12px #a66ce022}
-.type.active .symbol{transform:scale(1.12)}
-.options{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:17px}
-.option select{width:100%;height:44px;background:#0b0810;color:white;border:1px solid var(--line);border-radius:11px;padding:0 10px;font-size:12px}
-.option select:focus{border-color:var(--purple)}
-.primary{width:100%;min-height:53px;border:0;border-radius:14px;color:white;font-size:14px;font-weight:900;background:linear-gradient(110deg,#7138a9,#a15bd1);box-shadow:0 7px 22px #713d48;transition:transform .18s ease,box-shadow .2s ease,filter .2s ease}
-.primary:not(:disabled):active{transform:scale(.975);box-shadow:0 3px 12px #713d48}
-.primary:not(:disabled):hover{filter:brightness(1.1)}
-.cancel{width:100%;min-height:43px;margin-top:9px;border:1px solid #713d48;border-radius:12px;color:#ffb4b4;background:#28141a;font-size:12px;font-weight:800}
-.status{display:none;margin-top:14px;padding:12px;border-radius:12px;background:#21182b;border:1px solid #44304f;color:#eadcf6;font-size:12px;overflow-wrap:anywhere}
-.status.show{display:block;animation:statusEntrance .22s ease both}
-@keyframes statusEntrance{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-.status.error{color:#ffb4b4;background:#28141a;border-color:#713d48}
-.status.success{color:#a7f1c9;background:#10251b;border-color:#32694e}
-.progress-track{height:5px;border-radius:20px;background:#342640;margin-top:10px;overflow:hidden}
-.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--gold));border-radius:20px;transition:width .22s ease}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0 25px}
-.feature{background:#120e19;border:1px solid var(--line);border-radius:13px;text-align:center;padding:13px 5px}
-.feature-icon{font-size:20px}.feature strong{display:block;font-size:11px;margin-top:5px}.feature small{display:block;font-size:9px;color:var(--muted);margin-top:2px}
-.section{margin-top:23px}.section-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
-.section-top h2{margin:0;font-size:16px}
-.text-btn{border:0;background:transparent;color:var(--gold);font-size:11px;font-weight:800;padding:7px}
-.tabs{display:flex;gap:7px;margin-bottom:11px}
-.tab{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);color:var(--muted);background:#120e19;font-size:11px;font-weight:800}
-.tab.active{color:white;background:#30203e;border-color:var(--purple)}
-.list{display:grid;gap:8px}
-.item{display:flex;align-items:center;gap:10px;min-width:0;background:#120e19;border:1px solid var(--line);border-radius:12px;padding:11px}
-.item-icon{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;border-radius:10px;background:#2b1d38}
-.item-info{min-width:0;flex:1}
-.item-info strong{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item-info small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
-.item-actions{display:flex;gap:5px}
-.icon-btn{width:33px;height:33px;border:1px solid var(--line);background:#1d1626;color:white;border-radius:9px;font-size:14px}
-.empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:12px;border:1px dashed #44334f;border-radius:12px}
-.future{padding:16px;background:#15101d;border:1px dashed #624675;border-radius:15px}
-.future h3{margin:0 0 5px;font-size:14px;color:var(--gold)}.future p{color:var(--muted);font-size:11px;margin:0}
-.footer{text-align:center;padding:27px 8px 10px;color:var(--muted);font-size:10px}
-.footer strong{color:var(--gold);letter-spacing:2px;display:block;font-size:13px;margin-bottom:5px}
-.hidden{display:none!important}
-.install-note{font-size:10px;color:var(--muted);margin:7px 2px 0}
-@media(max-width:390px){.app{width:min(100% - 22px,690px)}.panel{padding:14px}.brand-name{font-size:16px}.small-btn{padding:8px;font-size:10px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+:root{color-scheme:dark;--bg:#09070e;--panel:#15101d;--panel2:#21172d;--line:#392a48;--purple:#a66ce0;--gold:#e8c77e;--white:#faf7ff;--muted:#a99db7;--green:#75dfac;--red:#ff8585;--r:19px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#362047 0,transparent 46%),var(--bg);color:var(--white);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.app{width:min(100% - 26px,690px);margin:auto;padding:14px 0 calc(38px + env(safe-area-inset-bottom))}header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0 20px}.brand{display:flex;align-items:center;gap:10px;min-width:0}.logo{width:47px;height:47px;object-fit:cover;border-radius:15px;border:1px solid var(--line);background:var(--panel2)}.brand-name{font-size:18px;font-weight:900;letter-spacing:.7px}.brand-sub{font-size:10px;color:var(--muted);letter-spacing:1px}.head-actions{display:flex;gap:7px}.small-btn,.secondary{border:1px solid var(--line);background:var(--panel);color:var(--white);border-radius:11px;padding:9px 11px;font-size:11px;font-weight:800}.hero{text-align:center;padding:17px 4px 24px}.eyebrow{display:inline-block;border:1px solid #65447d;color:var(--gold);background:#21152c;border-radius:30px;padding:5px 13px;font-size:10px;letter-spacing:1.3px;font-weight:900}h1{font-size:clamp(31px,8vw,45px);line-height:1.12;margin:16px 0 9px;letter-spacing:-1.5px}.gradient{background:linear-gradient(100deg,#dcbaff,#edcb7f);color:transparent;background-clip:text;-webkit-background-clip:text}.hero p{color:var(--muted);font-size:13px;max-width:430px;margin:auto}.panel{background:linear-gradient(145deg,#191321,#110d18);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;box-shadow:0 12px 35px #0003}.panel-head{display:flex;align-items:center;gap:11px;margin-bottom:17px}.panel-icon{width:40px;height:40px;display:grid;place-items:center;background:#30203e;border-radius:12px;font-size:19px}.panel-head h2{font-size:17px;margin:0}.panel-head p{font-size:11px;color:var(--muted);margin:2px 0 0}.label{display:block;font-size:12px;font-weight:800;color:#ded3e9;margin-bottom:8px}.url-row{display:flex;gap:8px}.url-input{width:100%;min-width:0;height:50px;background:#0b0810;border:1px solid #493752;border-radius:12px;padding:0 12px;color:#fff;font-size:13px}.url-input::placeholder{color:#776b80}.url-input:focus{border-color:var(--purple);outline:none;box-shadow:0 0 0 3px #a66ce022}.paste{flex-shrink:0;padding:0 14px;border-radius:12px;background:#30203e;border:1px solid #5a3c70;color:#e9d9f6;font-size:12px;font-weight:800}.hint,.notice{font-size:10px;color:var(--muted);margin:8px 2px 0}.primary{width:100%;min-height:51px;border:0;border-radius:13px;color:white;font-size:14px;font-weight:900;background:linear-gradient(110deg,#7138a9,#a15bd1);box-shadow:0 7px 22px #713d4838}.primary:active{transform:scale(.985)}.gold{background:linear-gradient(110deg,#9e7337,#e8c77e);color:#1b1220;box-shadow:0 7px 22px #b58b3b22}.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}.type{background:#100c16;border:1px solid var(--line);border-radius:13px;min-height:67px;color:var(--muted);font-size:11px;font-weight:800;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}.type .symbol{font-size:20px}.type.active{background:#2a1b38;color:#fff;border-color:var(--purple);box-shadow:inset 0 0 0 1px #a66ce044,0 0 12px #a66ce022}.options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}.option select{width:100%;height:43px;background:#0b0810;color:white;border:1px solid var(--line);border-radius:11px;padding:0 9px;font-size:12px}.status{margin-top:13px;padding:11px 12px;border-radius:11px;background:#21182b;border:1px solid #44304f;color:#eadcf6;font-size:12px;overflow-wrap:anywhere}.status:empty{display:none}.status.error{color:#ffb4b4;background:#28141a;border-color:#713d48}.status.success{color:#a7f1c9;background:#10251b;border-color:#32694e}.progress-track{height:5px;border-radius:20px;background:#342640;margin-top:9px;overflow:hidden}.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--purple),var(--gold));transition:width .2s}.cancel{width:100%;min-height:42px;margin-top:8px;border:1px solid #713d48;border-radius:11px;color:#ffb4b4;background:#28141a;font-size:12px;font-weight:800}.preview-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:17px 0 10px}.preview-head strong{font-size:13px}.preview-head small{color:var(--muted);font-size:10px}.preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.media-card{min-width:0;background:#100c16;border:1px solid var(--line);border-radius:13px;overflow:hidden}.media-card.selected{border-color:var(--gold);box-shadow:0 0 0 1px #e8c77e55}.media-thumb{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#21172d}.thumb-empty{aspect-ratio:4/5;display:grid;place-items:center;background:#21172d;color:var(--muted);font-size:28px}.media-meta{padding:9px}.media-meta strong{display:block;font-size:11px}.media-meta small{display:block;color:var(--muted);font-size:10px;margin:2px 0 8px}.select-item{width:100%;border:1px solid var(--line);border-radius:9px;background:#21172d;color:#eee;padding:8px 5px;font-size:10px;font-weight:800}.media-card.selected .select-item{background:#3b2b20;border-color:var(--gold);color:var(--gold)}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 23px}.feature{background:#120e19;border:1px solid var(--line);border-radius:13px;text-align:center;padding:12px 4px}.feature-icon{font-size:19px}.feature strong{display:block;font-size:11px;margin-top:4px}.feature small{display:block;font-size:9px;color:var(--muted);margin-top:2px}.section{margin-top:21px}.section-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.section-top h2{margin:0;font-size:16px}.text-btn{border:0;background:transparent;color:var(--gold);font-size:11px;font-weight:800;padding:7px}.tabs{display:flex;gap:7px;margin-bottom:10px}.tab{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);color:var(--muted);background:#120e19;font-size:11px;font-weight:800}.tab.active{color:white;background:#30203e;border-color:var(--purple)}.list{display:grid;gap:8px}.entry{display:flex;align-items:center;gap:9px;min-width:0;background:#120e19;border:1px solid var(--line);border-radius:12px;padding:10px}.entry-main{min-width:0;flex:1}.entry-main strong{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entry-main small{display:block;color:var(--muted);font-size:9px;margin-top:3px}.entry-actions{display:flex;gap:5px}.icon-btn{width:32px;height:32px;border:1px solid var(--line);background:#1d1626;color:white;border-radius:9px}.empty{text-align:center;color:var(--muted);padding:20px 9px;font-size:12px;border:1px dashed #44334f;border-radius:12px}.future{padding:15px;background:#15101d;border:1px dashed #624675;border-radius:14px}.future h3{margin:0 0 5px;font-size:14px;color:var(--gold)}.future p{color:var(--muted);font-size:11px;margin:0}.footer{text-align:center;padding:25px 8px 8px;color:var(--muted);font-size:10px}.footer strong{color:var(--gold);letter-spacing:2px;display:block;font-size:13px;margin-bottom:5px}.hidden{display:none!important}@media(max-width:390px){.app{width:calc(100% - 20px)}.panel{padding:14px}.brand-name{font-size:16px}.small-btn{padding:8px;font-size:10px}.preview-grid{gap:7px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main class="app">
-<header>
-  <div class="brand">
-    <img class="logo" src="/logo.png" alt="R.A.A logo" width="47" height="47">
-    <div><div class="brand-name">R.A.A REELS</div><div class="brand-sub">SMART MEDIA HUB · V10.1</div></div>
-  </div>
-  <div class="header-actions">
-    <button class="small-btn" id="shareApp" type="button">↗ Share</button>
-    <button class="small-btn" id="install" type="button">↓ Install App</button>
-  </div>
-</header>
-
-<section class="hero">
-  <span class="eyebrow">SIMPLE · SMART · MOBILE</span>
-  <h1>Save your <span class="gradient">favourite media.</span></h1>
-  <p>Instagram photos, Reels and audio in one simple place.</p>
+<header><div class="brand"><img class="logo" src="/logo.png" alt="R.A.A logo" width="47" height="47"><div><div class="brand-name">R.A.A REELS</div><div class="brand-sub">SMART MEDIA HUB · V11.0.0</div></div></div><div class="head-actions"><button class="small-btn" id="shareApp" type="button">↗ Share</button><button class="small-btn" id="install" type="button">↓ Install</button></div></header>
+<section class="hero"><span class="eyebrow">SIMPLE · SMART · MOBILE</span><h1>Save your <span class="gradient">favourite media.</span></h1><p>Instagram photos, Reels and audio in one simple place.</p></section>
+<section class="panel"><div class="panel-head"><div class="panel-icon">✦</div><div><h2>Instagram Downloader</h2><p>Paste a public Instagram link to preview media</p></div></div>
+<label class="label" for="mediaUrl">Instagram post / Reel link</label><div class="url-row"><input id="mediaUrl" class="url-input" type="url" inputmode="url" autocomplete="url" maxlength="2000" placeholder="https://www.instagram.com/reel/..."/><button class="paste" id="paste" type="button">Paste</button></div><p class="hint">Only accessible public content you have permission to download.</p>
+<button class="primary gold" id="fetchPreview" type="button" style="margin-top:14px">⌕ Fetch media preview</button>
+<div id="status" class="status" role="status" aria-live="polite">Ready. Paste an Instagram link to begin.</div>
+<div id="previewArea" class="hidden"><div class="preview-head"><strong id="previewTitle">Media preview</strong><small id="previewCount"></small></div><div id="previewGrid" class="preview-grid"></div><p class="hint">Select one item to download it individually. Leave unselected to download the full post.</p></div>
 </section>
-
-<section class="panel">
-  <div class="panel-head">
-    <div class="panel-icon">✦</div>
-    <div><h2>Instagram Downloader</h2><p>Paste a public Instagram link to continue</p></div>
-  </div>
-  <form id="downloadForm" novalidate>
-    <label class="label" for="mediaUrl">Instagram post / Reel link</label>
-    <div class="url-row">
-      <input id="mediaUrl" class="url-input" type="url" inputmode="url" autocomplete="url" maxlength="2000" placeholder="https://www.instagram.com/reel/..." required>
-      <button class="paste" id="paste" type="button">Paste</button>
-    </div>
-    <p class="hint">Only accessible public content you have permission to download.</p>
-    <div class="types" role="group" aria-label="Media type">
-      <button class="type active" type="button" data-type="video" aria-pressed="true"><span class="symbol">▶</span>Video</button>
-      <button class="type" type="button" data-type="photo" aria-pressed="false"><span class="symbol">▧</span>Photo</button>
-      <button class="type" type="button" data-type="audio" aria-pressed="false"><span class="symbol">♫</span>Audio MP3</button>
-    </div>
-    <div class="options">
-      <div class="option" id="qualityOption">
-        <label class="label" for="quality">Video quality</label>
-        <select id="quality">
-          <option value="360">360p</option><option value="480">480p</option><option value="720">720p</option><option value="1080" selected>1080p</option><option value="1440">1440p</option><option value="2160">4K</option>
-        </select>
-      </div>
-      <div class="option hidden" id="bitrateOption">
-        <label class="label" for="bitrate">MP3 bitrate</label>
-        <select id="bitrate">
-          <option value="96">96 kbps</option><option value="128">128 kbps</option><option value="160">160 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option>
-        </select>
-      </div>
-    </div>
-    <button class="primary" id="download" type="submit">↓ Download Media</button>
-    <button class="cancel hidden" id="cancelDownload" type="button">Cancel transfer</button>
-    <div class="status" id="status" role="status" aria-live="polite"></div>
-  </form>
+<section class="panel"><div class="panel-head"><div class="panel-icon">⚙</div><div><h2>Download settings</h2><p>Choose your preferred format and quality</p></div></div>
+<div class="types" role="group" aria-label="Media type"><button class="type active" type="button" data-type="video" aria-pressed="true"><span class="symbol">▶</span>Video</button><button class="type" type="button" data-type="photo" aria-pressed="false"><span class="symbol">▧</span>Photo</button><button class="type" type="button" data-type="audio" aria-pressed="false"><span class="symbol">♫</span>Audio MP3</button></div>
+<div class="options"><div class="option" id="qualityOption"><label class="label" for="quality">Video quality</label><select id="quality"><option value="360">360p</option><option value="480">480p</option><option value="720">720p</option><option value="1080" selected>1080p</option><option value="1440">1440p</option><option value="2160">4K</option></select></div><div class="option hidden" id="bitrateOption"><label class="label" for="bitrate">MP3 bitrate</label><select id="bitrate"><option value="96">96 kbps</option><option value="128">128 kbps</option><option value="160">160 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option></select></div></div>
+<button class="primary" id="download" type="button">↓ Download selected media</button><button class="cancel hidden" id="cancel" type="button">Cancel transfer</button><p class="hint">Maximum file size: 250 MB. Large downloads may use significant phone memory.</p>
 </section>
-
-<section class="features">
-  <div class="feature"><div class="feature-icon">⚡</div><strong>Simple</strong><small>Easy workflow</small></div>
-  <div class="feature"><div class="feature-icon">🔒</div><strong>Privacy</strong><small>No account needed</small></div>
-  <div class="feature"><div class="feature-icon">📱</div><strong>Mobile</strong><small>Phone friendly</small></div>
-</section>
-
-<section class="section">
-  <div class="section-top"><h2>Your Library</h2><button class="text-btn" id="clearHistory" type="button">Clear history</button></div>
-  <div class="tabs">
-    <button class="tab active" id="historyTab" type="button">History</button>
-    <button class="tab" id="favouritesTab" type="button">★ Favourites</button>
-  </div>
-  <div class="list" id="library"><div class="empty">Your downloads will appear here.</div></div>
-</section>
-
-<section class="section">
-  <div class="section-top"><h2>Future Updates</h2></div>
-  <div class="future"><h3>WhatsApp Status Saver</h3><p>Coming in a future update. Android storage permissions and device compatibility will be required.</p></div>
-</section>
-
-<footer class="footer">
-  <strong>A1 EXPRESS</strong>
-  R.A.A Smart Media Hub
-  <p>Use only content you own or have permission to download.</p>
-  <p>Not affiliated with Instagram or Meta.</p>
-</footer>
+<section class="features"><div class="feature"><div class="feature-icon">⚡</div><strong>Simple</strong><small>Easy workflow</small></div><div class="feature"><div class="feature-icon">🔒</div><strong>Privacy</strong><small>No account needed</small></div><div class="feature"><div class="feature-icon">📱</div><strong>Mobile</strong><small>Phone friendly</small></div></section>
+<section class="section"><div class="section-top"><h2>Your Library</h2><button class="text-btn" id="clearHistory" type="button">Clear history</button></div><div class="tabs"><button class="tab active" id="historyTab" type="button">History</button><button class="tab" id="favouritesTab" type="button">★ Favourites</button></div><div class="list" id="library"><div class="empty">Your downloads will appear here.</div></div></section>
+<section class="section"><div class="section-top"><h2>Future Updates</h2></div><div class="future"><h3>WhatsApp Status Saver</h3><p>Planned for a future native Android version with the required storage permissions.</p></div></section>
+<footer class="footer"><strong>A1 EXPRESS</strong>R.A.A Smart Media Hub<p>Use only content you own or have permission to download.</p><p>Not affiliated with Instagram or Meta.</p></footer>
 </main>
-
 <script>
-"use strict";
-(() => {
-  const $ = id => document.getElementById(id);
-  const API = "/api/download";
-  const HISTORY_KEY = "raa_history_v10";
-  const FAV_KEY = "raa_favourites_v10";
-  const MAX_ITEMS = 40;
-  const MAX_DOWNLOAD_BYTES = 250 * 1024 * 1024;
-  const REQUEST_TIMEOUT = 240000;
-
-  let mediaType = "video";
-  let currentTab = "history";
-  let busy = false;
-  let installEvent = null;
-  let activeController = null;
-
-  const el = {
-    form:$("downloadForm"),url:$("mediaUrl"),paste:$("paste"),
-    download:$("download"),cancel:$("cancelDownload"),status:$("status"),
-    quality:$("quality"),bitrate:$("bitrate"),
-    qualityOption:$("qualityOption"),bitrateOption:$("bitrateOption"),
-    library:$("library"),historyTab:$("historyTab"),
-    favouritesTab:$("favouritesTab"),clearHistory:$("clearHistory"),
-    shareApp:$("shareApp"),install:$("install")
-  };
-
-  function readStorage(key) {
-    try {
-      const data = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(data) ? data : [];
-    } catch { return []; }
-  }
-
-  function writeStorage(key,data) {
-    try { localStorage.setItem(key,JSON.stringify(data)); return true; }
-    catch { displayStatus("Browser storage unavailable or full.","error"); return false; }
-  }
-
-  function displayStatus(message,type="") {
-    el.status.replaceChildren();
-    el.status.textContent = message;
-    el.status.className = "status show";
-    if(type) el.status.classList.add(type);
-  }
-
-  function displayProgress(percent,received,total) {
-    el.status.replaceChildren();
-    const label = document.createElement("div");
-    label.textContent = total > 0
-      ? `Receiving file... ${percent}% · ${(received/1048576).toFixed(1)} MB`
-      : `Receiving file... ${(received/1048576).toFixed(1)} MB`;
-    const track = document.createElement("div");
-    track.className = "progress-track";
-    const fill = document.createElement("div");
-    fill.className = "progress-fill";
-    fill.style.width = `${percent}%`;
-    track.appendChild(fill);
-    el.status.append(label,track);
-    el.status.className = "status show";
-  }
-
-  function setLoading(active) {
-    busy = active;
-    el.download.disabled = active;
-    el.paste.disabled = active;
-    el.url.disabled = active;
-    el.download.textContent = active ? "Processing..." : "↓ Download Media";
-    el.cancel.classList.toggle("hidden",!active);
-  }
-
-  function extractInstagramLink(value) {
-    const input = String(value || "").trim();
-    const match = input.match(/https?:\/\/(?:www\.|m\.)?instagram\.com\/[^\s<>"']+/i);
-    return match ? match[0].replace(/[),.;!?]+$/,"") : "";
-  }
-
-  function isValidInstagramLink(value) {
-    try {
-      const url = new URL(value);
-      const hosts = ["instagram.com","www.instagram.com","m.instagram.com"];
-      if(!["http:","https:"].includes(url.protocol)) return false;
-      if(!hosts.includes(url.hostname) || url.username || url.password) return false;
-      if(url.port && !["80","443"].includes(url.port)) return false;
-      return /^\/(?:reel|reels|p|tv)\/[A-Za-z0-9_-]+\/?$/i.test(url.pathname);
-    } catch { return false; }
-  }
-
-  function showType(type) {
-    if(!["video","photo","audio"].includes(type)) return;
-    mediaType = type;
-    document.querySelectorAll(".type").forEach(button => {
-      const selected = button.dataset.type === type;
-      button.classList.toggle("active",selected);
-      button.setAttribute("aria-pressed",String(selected));
-    });
-    el.qualityOption.classList.toggle("hidden",type !== "video");
-    el.bitrateOption.classList.toggle("hidden",type !== "audio");
-  }
-
-  document.querySelectorAll(".type").forEach(button => {
-    button.addEventListener("click",() => {
-      if(!busy) showType(button.dataset.type);
-    });
-  });
-
-  async function pasteFromClipboard() {
-    try {
-      if(!navigator.clipboard?.readText) throw new Error("Clipboard unavailable");
-      const value = await navigator.clipboard.readText();
-      const link = extractInstagramLink(value);
-      el.url.value = link || value.trim();
-      displayStatus(link ? "Instagram link pasted successfully." : "No Instagram link found in clipboard.",link ? "success" : "error");
-    } catch {
-      displayStatus("Clipboard permission unavailable. Paste the link manually.","error");
-    }
-  }
-  el.paste.addEventListener("click",pasteFromClipboard);
-
-  function safeFilename(response) {
-    const header = response.headers.get("Content-Disposition") || "";
-    const extended = header.match(/filename\*=UTF-8''([^;]+)/i);
-    let filename = "";
-    if(extended) { try { filename = decodeURIComponent(extended[1]); } catch {} }
-    if(!filename) {
-      const ordinary = header.match(/filename="?([^";]+)"?/i);
-      if(ordinary) filename = ordinary[1];
-    }
-    filename = filename.replace(/[\\/:*?"<>|]/g,"_").replace(/^\.+/,"").trim();
-    if(filename) return filename;
-    return mediaType === "audio" ? "RAA_Audio.mp3" : mediaType === "photo" ? "RAA_Photo" : "RAA_Video.mp4";
-  }
-
-  function triggerSave(blob,filename) {
-    const objectURL = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = objectURL;
-    anchor.download = filename;
-    anchor.hidden = true;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(objectURL),60000);
-  }
-
-  function addHistory(url,type,filename) {
-    const old = readStorage(HISTORY_KEY);
-    const item = {
-      id:globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      url,type,filename,date:Date.now()
-    };
-    const next = [item,...old.filter(x => x.url !== url || x.type !== type)].slice(0,MAX_ITEMS);
-    if(writeStorage(HISTORY_KEY,next)) renderLibrary();
-  }
-
-  async function download() {
-    if(busy) return;
-    const link = extractInstagramLink(el.url.value);
-    if(!link || !isValidInstagramLink(link)) {
-      displayStatus("Please enter a valid Instagram post or Reel link.","error");
-      el.url.focus();
-      return;
-    }
-
-    const requestBody = {
-      url:link,media_type:mediaType,
-      quality:Number(el.quality.value),
-      audio_bitrate:Number(el.bitrate.value)
-    };
-    const controller = new AbortController();
-    activeController = controller;
-    setLoading(true);
-    displayStatus("Connecting to media server. Please wait.");
-    const timeoutId = window.setTimeout(() => controller.abort(),REQUEST_TIMEOUT);
-
-    try {
-      const response = await fetch(API,{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify(requestBody),
-        signal:controller.signal,
-        cache:"no-store"
-      });
-
-      if(!response.ok) {
-        let message = "Download could not be completed.";
-        try {
-          const data = await response.json();
-          if(typeof data.detail === "string") message = data.detail;
-        } catch {}
-        throw new Error(message);
-      }
-
-      const declaredSize = Number(response.headers.get("Content-Length") || 0);
-      if(declaredSize > MAX_DOWNLOAD_BYTES) throw new Error("File is too large for this mobile download limit.");
-      if(!response.body) throw new Error("The browser cannot read this download response.");
-
-      const reader = response.body.getReader();
-      const chunks = [];
-      let total = 0;
-
-      while(true) {
-        const result = await reader.read();
-        if(result.done) break;
-        total += result.value.byteLength;
-        if(total > MAX_DOWNLOAD_BYTES) {
-          await reader.cancel();
-          throw new Error("File exceeds the 250 MB download limit.");
-        }
-        chunks.push(result.value);
-        const percent = declaredSize > 0 ? Math.min(99,Math.round(total/declaredSize*100)) : 0;
-        displayProgress(percent,total,declaredSize);
-      }
-
-      if(!total) throw new Error("The server returned an empty file.");
-      const blob = new Blob(chunks,{type:response.headers.get("Content-Type") || "application/octet-stream"});
-      const filename = safeFilename(response);
-      triggerSave(blob,filename);
-      addHistory(link,mediaType,filename);
-      displayStatus("Download prepared. Check your Downloads folder.","success");
-
-    } catch(error) {
-      if(error.name === "AbortError") displayStatus("Transfer cancelled or request timed out. Please try again.","error");
-      else displayStatus(error.message || "Unexpected download error.","error");
-    } finally {
-      window.clearTimeout(timeoutId);
-      if(activeController === controller) activeController = null;
-      setLoading(false);
-    }
-  }
-
-  el.form.addEventListener("submit",event => {
-    event.preventDefault();
-    download();
-  });
-  el.cancel.addEventListener("click",() => activeController?.abort());
-
-  function dateLabel(timestamp) {
-    try { return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(timestamp)); }
-    catch { return ""; }
-  }
-
-  function toggleFavourite(item) {
-    const current = readStorage(FAV_KEY);
-    const exists = current.some(x => x.id === item.id);
-    const next = exists ? current.filter(x => x.id !== item.id) : [item,...current].slice(0,MAX_ITEMS);
-    writeStorage(FAV_KEY,next);
-    renderLibrary();
-  }
-
-  function createItem(item,favourite) {
-    const row = document.createElement("div");
-    row.className = "item";
-    const icon = document.createElement("div");
-    icon.className = "item-icon";
-    icon.textContent = item.type === "audio" ? "♫" : item.type === "photo" ? "▧" : "▶";
-    const info = document.createElement("div");
-    info.className = "item-info";
-    const name = document.createElement("strong");
-    name.textContent = item.filename || "Instagram media";
-    const details = document.createElement("small");
-    details.textContent = `${String(item.type || "media").toUpperCase()} · ${dateLabel(item.date)}`;
-    info.append(name,details);
-    const actions = document.createElement("div");
-    actions.className = "item-actions";
-    const star = document.createElement("button");
-    star.type = "button";star.className = "icon-btn";
-    star.textContent = favourite ? "★" : "☆";
-    star.setAttribute("aria-label","Toggle favourite");
-    star.addEventListener("click",() => toggleFavourite(item));
-    const useLink = document.createElement("button");
-    useLink.type = "button";useLink.className = "icon-btn";
-    useLink.textContent = "↗";
-    useLink.setAttribute("aria-label","Use this link");
-    useLink.addEventListener("click",() => {
-      el.url.value = item.url;
-      showType(item.type || "video");
-      el.url.scrollIntoView({behavior:"smooth",block:"center"});
-      displayStatus("Link added to downloader.");
-    });
-    actions.append(star,useLink);
-    row.append(icon,info,actions);
-    return row;
-  }
-
-  function renderLibrary() {
-    const history = readStorage(HISTORY_KEY);
-    const favourites = readStorage(FAV_KEY);
-    const entries = currentTab === "history" ? history : favourites;
-    el.library.replaceChildren();
-    if(!entries.length) {
-      const empty = document.createElement("div");
-      empty.className = "empty";
-      empty.textContent = currentTab === "history" ? "No download history yet." : "No favourites saved yet.";
-      el.library.appendChild(empty);
-      return;
-    }
-    for(const item of entries) {
-      const isFavourite = favourites.some(x => x.id === item.id);
-      el.library.appendChild(createItem(item,isFavourite));
-    }
-  }
-
-  function selectTab(tab) {
-    currentTab = tab;
-    el.historyTab.classList.toggle("active",tab === "history");
-    el.favouritesTab.classList.toggle("active",tab === "favourites");
-    renderLibrary();
-  }
-  el.historyTab.addEventListener("click",() => selectTab("history"));
-  el.favouritesTab.addEventListener("click",() => selectTab("favourites"));
-
-  el.clearHistory.addEventListener("click",() => {
-    if(!readStorage(HISTORY_KEY).length) {
-      displayStatus("History is already empty.");
-      return;
-    }
-    if(!confirm("Clear download history? Favourites will remain.")) return;
-    writeStorage(HISTORY_KEY,[]);
-    renderLibrary();
-    displayStatus("History cleared.","success");
-  });
-
-  async function shareWebsite() {
-    const data = {title:"R.A.A Smart Media Hub",text:"Try R.A.A Reels.",url:location.origin + "/"};
-    try {
-      if(navigator.share) await navigator.share(data);
-      else if(navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(data.url);
-        displayStatus("Website link copied.","success");
-      } else displayStatus("Sharing is not supported by this browser.");
-    } catch(error) {
-      if(error.name !== "AbortError") displayStatus("Unable to share right now.","error");
-    }
-  }
-  el.shareApp.addEventListener("click",shareWebsite);
-
-  function handleIncomingShare() {
-    const params = new URLSearchParams(location.search);
-    const values = [params.get("url"),params.get("text"),params.get("title")];
-    let receivedLink = "";
-
-    for(const value of values) {
-      const link = extractInstagramLink(value);
-      if(link && isValidInstagramLink(link)) {
-        receivedLink = link;
-        break;
-      }
-    }
-
-    if(receivedLink) {
-      el.url.value = receivedLink;
-      displayStatus("Instagram link received. Choose Video, Photo or Audio.","success");
-      const cleanPath = "/";
-      window.history.replaceState({raaShareHandled:true},document.title,cleanPath);
-      return;
-    }
-
-    if(location.pathname === "/share") {
-      window.history.replaceState({},document.title,"/");
-    }
-  }
-
-  function isAppInstalled() {
-    return window.matchMedia("(display-mode: standalone)").matches ||
-      window.matchMedia("(display-mode: fullscreen)").matches ||
-      window.navigator.standalone === true;
-  }
-
-  function updateInstallButton() {
-    if(isAppInstalled()) {
-      el.install.hidden = true;
-      return;
-    }
-    el.install.hidden = false;
-  }
-
-  window.addEventListener("beforeinstallprompt",event => {
-    event.preventDefault();
-    installEvent = event;
-    el.install.textContent = "↓ Install App";
-    el.install.hidden = false;
-  });
-
-  el.install.addEventListener("click",async () => {
-    if(isAppInstalled()) {
-      el.install.hidden = true;
-      displayStatus("R.A.A Reels is already installed. Open it from your Home screen or app drawer.","success");
-      return;
-    }
-
-    if(!installEvent) {
-      displayStatus("To install: Chrome ⋮ menu → Add to Home screen or Install app. Then confirm Install.");
-      return;
-    }
-
-    const promptEvent = installEvent;
-    installEvent = null;
-    el.install.disabled = true;
-    el.install.textContent = "Opening install...";
-
-    try {
-      await promptEvent.prompt();
-      const choice = await promptEvent.userChoice;
-
-      if(choice?.outcome === "accepted") {
-        displayStatus("Install accepted. Wait for Android to finish, then find R.A.A Reels on your Home screen or app drawer.","success");
-      } else {
-        displayStatus("Installation cancelled. You can install later using the Install App button.");
-      }
-    } catch {
-      displayStatus("Install prompt could not open. Use Chrome ⋮ → Add to Home screen.");
-    } finally {
-      el.install.disabled = false;
-      el.install.textContent = "↓ Install App";
-      updateInstallButton();
-    }
-  });
-
-  window.addEventListener("appinstalled",() => {
-    installEvent = null;
-    el.install.hidden = true;
-    displayStatus("R.A.A Reels installed. Open it from your Home screen or app drawer.","success");
-  });
-
-  if("serviceWorker" in navigator && location.protocol === "https:") {
-    window.addEventListener("load",() => {
-      navigator.serviceWorker.register("/sw.js",{scope:"/"})
-        .catch(() => {});
-    });
-  }
-
-  showType("video");
-  renderLibrary();
-  handleIncomingShare();
-  updateInstallButton();
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id),API='/api',HKEY='raa_history_v11',FKEY='raa_favourites_v11',MAX_BYTES=250*1024*1024,MAX_ITEMS=40;
+let mediaType='video',preview=null,selectedIndex=null,tab='history',busy=false,controller=null,installPrompt=null;
+const el={url:$('mediaUrl'),status:$('status'),previewArea:$('previewArea'),grid:$('previewGrid'),fetch:$('fetchPreview'),download:$('download'),cancel:$('cancel'),quality:$('quality'),bitrate:$('bitrate'),qualityOption:$('qualityOption'),bitrateOption:$('bitrateOption'),library:$('library')};
+function read(key){try{const x=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(x)?x:[]}catch{return[]}}
+function write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{status('Browser storage is full or unavailable.','error');return false}}
+function status(message,kind=''){el.status.textContent=message;el.status.className='status'+(kind?' '+kind:'')}
+function validInstagram(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&['instagram.com','www.instagram.com','m.instagram.com'].includes(u.hostname.toLowerCase())&&!u.username&&!u.password&&(!u.port||['80','443'].includes(u.port))&&/^\/(?:p|reel|reels|tv)\/[A-Za-z0-9_-]+\/?$/i.test(u.pathname)}catch{return false}}
+function extractLink(value){const m=String(value||'').match(/https?:\/\/(?:www\.|m\.)?instagram\.com\/(?:p|reel|reels|tv)\/[A-Za-z0-9_-]+\/?(?:\?[^\s]*)?/i);if(!m)return'';try{const u=new URL(m[0].replace(/[),.;!?]+$/,''));return 'https://www.instagram.com'+u.pathname.replace(/\/+$/,'')+'/'}catch{return''}}
+function link(){const x=extractLink(el.url.value)||el.url.value.trim();return validInstagram(x)?x:''}
+function setBusy(value){busy=value;el.fetch.disabled=value;el.download.disabled=value;el.url.disabled=value;$('paste').disabled=value;el.cancel.classList.toggle('hidden',!value);el.fetch.textContent=value?'Please wait…':'⌕ Fetch media preview';el.download.textContent=value?'Processing…':'↓ Download selected media'}
+function setType(type){if(!['video','photo','audio'].includes(type))return;mediaType=type;document.querySelectorAll('.type').forEach(b=>{const on=b.dataset.type===type;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))});el.qualityOption.classList.toggle('hidden',type!=='video');el.bitrateOption.classList.toggle('hidden',type!=='audio')}
+document.querySelectorAll('.type').forEach(b=>b.addEventListener('click',()=>{if(!busy)setType(b.dataset.type)}));
+async function api(path,data,signal){const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal,cache:'no-store'});if(!r.ok){let message=`Request failed (${r.status})`;try{const d=await r.json();if(typeof d.detail==='string')message=d.detail}catch{}throw new Error(message)}return r}
+async function fetchPreview(){if(busy)return;const url=link();if(!url){status('Please enter a valid Instagram post or Reel link.','error');el.url.focus();return}const c=new AbortController();controller=c;setBusy(true);el.previewArea.classList.add('hidden');status('Reading Instagram media information…');const timer=setTimeout(()=>c.abort(),100000);try{const r=await api('/preview',{url},c.signal);const data=await r.json();if(!Array.isArray(data.items)||!data.items.length)throw new Error('No selectable media was returned for this post.');preview=data;selectedIndex=null;$('previewTitle').textContent=data.title||'Instagram media';$('previewCount').textContent=`${data.item_count??data.items.length} item(s)`;renderPreview();el.previewArea.classList.remove('hidden');status('Preview ready. Select an item or download the full post.','success')}catch(e){status(e.name==='AbortError'?'Preview request timed out. Try again.':e.message,'error')}finally{clearTimeout(timer);if(controller===c)controller=null;setBusy(false)}}
+function renderPreview(){el.grid.replaceChildren();for(const item of preview?.items||[]){const card=document.createElement('article');card.className='media-card'+(selectedIndex===item.index?' selected':'');let thumb;if(item.thumbnail){thumb=document.createElement('img');thumb.className='media-thumb';thumb.loading='lazy';thumb.alt=`Preview item ${item.index+1}`;thumb.referrerPolicy='no-referrer';thumb.src=item.thumbnail;thumb.onerror=()=>{const fallback=document.createElement('div');fallback.className='thumb-empty';fallback.textContent=item.type==='video'?'▶':'▧';thumb.replaceWith(fallback)}}else{thumb=document.createElement('div');thumb.className='thumb-empty';thumb.textContent=item.type==='video'?'▶':'▧'}const meta=document.createElement('div');meta.className='media-meta';const title=document.createElement('strong');title.textContent=`${item.type==='video'?'Video':'Photo'} · Item ${item.index+1}`;const sub=document.createElement('small');sub.textContent=item.duration?`${Math.round(item.duration)} sec`:'Instagram media';const btn=document.createElement('button');btn.type='button';btn.className='select-item';btn.textContent=selectedIndex===item.index?'✓ Selected':'Select item';btn.addEventListener('click',()=>{selectedIndex=selectedIndex===item.index?null:item.index;if(selectedIndex!==null)setType(item.type==='video'?'video':'photo');renderPreview();status(selectedIndex===null?'Full post selected.':'Item '+(item.index+1)+' selected for individual download.','success')});meta.append(title,sub,btn);card.append(thumb,meta);el.grid.append(card)}}
+el.fetch.addEventListener('click',fetchPreview);
+async function paste(){try{const value=await navigator.clipboard.readText();const found=extractLink(value);el.url.value=found||value.trim();status(found?'Instagram link pasted. Tap Fetch media preview.':'No Instagram link found in clipboard.',found?'success':'error')}catch{status('Clipboard access blocked. Long-press the link field and choose Paste.','error')}}$('paste').addEventListener('click',paste);
+function safeName(response){const h=response.headers.get('Content-Disposition')||'';const m=h.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);let n='';if(m){try{n=decodeURIComponent(m[1]||m[2]||'')}catch{n=m[2]||''}}n=n.replace(/[\\/:*?"<>|]/g,'_').replace(/^\.+/,'').trim();return n||`RAA_${mediaType}_${Date.now()}.${mediaType==='audio'?'mp3':mediaType==='photo'?'jpg':'mp4'}`}
+function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function addHistory(url,type,filename){const item={id:globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random()}`,url,type,filename,date:Date.now(),item_index:selectedIndex};const rows=[item,...read(HKEY).filter(x=>!(x.url===url&&x.type===type&&x.item_index===selectedIndex))].slice(0,MAX_ITEMS);if(write(HKEY,rows))renderLibrary()}
+function progress(received,total){el.status.replaceChildren();const label=document.createElement('div');label.textContent=total?`Receiving… ${Math.min(99,Math.round(received/total*100))}% · ${(received/1048576).toFixed(1)} MB`:`Receiving… ${(received/1048576).toFixed(1)} MB`;const track=document.createElement('div');track.className='progress-track';const fill=document.createElement('div');fill.className='progress-fill';fill.style.width=total?`${Math.min(99,received/total*100)}%`:'12%';track.append(fill);el.status.append(label,track);el.status.className='status'}
+async function download(){if(busy)return;const url=link();if(!url){status('Please enter a valid Instagram link first.','error');el.url.focus();return}const c=new AbortController();controller=c;setBusy(true);status('Connecting to the media server…');const timer=setTimeout(()=>c.abort(),240000);try{const payload={url,media_type:mediaType,quality:Number(el.quality.value),audio_bitrate:Number(el.bitrate.value)};if(selectedIndex!==null)payload.item_index=selectedIndex;const response=await api('/download',payload,c.signal);const size=Number(response.headers.get('Content-Length')||0);if(size>MAX_BYTES)throw new Error('The selected file exceeds the 250 MB mobile limit.');if(!response.body)throw new Error('This browser cannot read the download response.');const reader=response.body.getReader(),chunks=[];let received=0;while(true){const part=await reader.read();if(part.done)break;received+=part.value.byteLength;if(received>MAX_BYTES){await reader.cancel();throw new Error('File exceeds the 250 MB mobile limit.')}chunks.push(part.value);progress(received,size)}if(!received)throw new Error('The server returned an empty file.');const blob=new Blob(chunks,{type:response.headers.get('Content-Type')||'application/octet-stream'});const filename=safeName(response);saveBlob(blob,filename);addHistory(url,mediaType,filename);status(`Download prepared: ${filename}. Check your Downloads folder.`,'success')}catch(e){status(e.name==='AbortError'?'Transfer cancelled or timed out. Please try again.':e.message||'Download failed.','error')}finally{clearTimeout(timer);if(controller===c)controller=null;setBusy(false)}}
+el.download.addEventListener('click',download);el.cancel.addEventListener('click',()=>controller?.abort());
+function dateText(t){try{return new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(new Date(t))}catch{return''}}
+function toggleFavourite(item){const rows=read(FKEY),exists=rows.some(x=>x.id===item.id);write(FKEY,exists?rows.filter(x=>x.id!==item.id):[item,...rows].slice(0,MAX_ITEMS));renderLibrary()}
+function renderLibrary(){const hist=read(HKEY),favs=read(FKEY),rows=tab==='history'?hist:favs;el.library.replaceChildren();if(!rows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=tab==='history'?'No downloads yet.':'No favourites saved yet.';el.library.append(empty);return}for(const item of rows){const row=document.createElement('div');row.className='entry';const icon=document.createElement('div');icon.textContent=item.type==='audio'?'♫':item.type==='photo'?'▧':'▶';const main=document.createElement('div');main.className='entry-main';const name=document.createElement('strong');name.textContent=item.filename||'Instagram media';const details=document.createElement('small');details.textContent=`${String(item.type||'media').toUpperCase()} · ${dateText(item.date)}`;main.append(name,details);const actions=document.createElement('div');actions.className='entry-actions';const star=document.createElement('button');star.type='button';star.className='icon-btn';star.textContent=favs.some(x=>x.id===item.id)?'★':'☆';star.setAttribute('aria-label','Toggle favourite');star.addEventListener('click',()=>toggleFavourite(item));const use=document.createElement('button');use.type='button';use.className='icon-btn';use.textContent='↗';use.setAttribute('aria-label','Reuse link');use.addEventListener('click',()=>{el.url.value=item.url;selectedIndex=Number.isInteger(item.item_index)?item.item_index:null;setType(item.type||'video');window.scrollTo({top:0,behavior:'smooth'});status('Link restored. Fetch preview to confirm available media.')});actions.append(star,use);row.append(icon,main,actions);el.library.append(row)}}
+function chooseTab(value){tab=value;$('historyTab').classList.toggle('active',value==='history');$('favouritesTab').classList.toggle('active',value==='favourites');renderLibrary()}$('historyTab').addEventListener('click',()=>chooseTab('history'));$('favouritesTab').addEventListener('click',()=>chooseTab('favourites'));$('clearHistory').addEventListener('click',()=>{if(!read(HKEY).length){status('History is already empty.');return}if(!confirm('Clear download history? Favourites will remain.'))return;write(HKEY,[]);chooseTab('history');status('History cleared.','success')});
+function incomingShare(){const q=new URLSearchParams(location.search);for(const value of [q.get('url'),q.get('text'),q.get('title')]){const found=extractLink(value);if(found&&validInstagram(found)){el.url.value=found;status('Instagram link received. Fetch media preview, then choose what to download.','success');break}}if(location.pathname==='/share'||location.search)history.replaceState({raaShareHandled:true},document.title,'/')}
+async function shareApp(){const data={title:'R.A.A Smart Media Hub',text:'Try R.A.A Reels.',url:location.origin+'/'};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(data.url);status('App link copied.','success')}}catch(e){if(e.name!=='AbortError')status('Unable to share right now.','error')}}$('shareApp').addEventListener('click',shareApp);
+function installed(){return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true}function updateInstall(){if(installed())$('install').hidden=true}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false});$('install').addEventListener('click',async()=>{if(!installPrompt){status('Install using Chrome ⋮ → Add to Home screen / Install app.');return}const p=installPrompt;installPrompt=null;try{await p.prompt();const choice=await p.userChoice;status(choice?.outcome==='accepted'?'Install accepted. Find R.A.A Reels on your Home screen.':'Installation cancelled.',choice?.outcome==='accepted'?'success':'')}catch{status('Install prompt unavailable. Use Chrome ⋮ → Add to Home screen.')}updateInstall()});window.addEventListener('appinstalled',()=>{$('install').hidden=true;status('R.A.A Reels installed.','success')});
+if('serviceWorker'in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(()=>{}));
+setType('video');renderLibrary();incomingShare();updateInstall();
 })();
 </script>
 </body>
