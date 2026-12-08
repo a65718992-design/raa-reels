@@ -115,6 +115,13 @@ def google_site_verification():
     return serve_file("google7d127fb98c7d043a.html", "text/html", "no-store")
 
 
+# Google Search Console sitemap endpoint.
+# Keep sitemap.xml in the same repository root as server.py.
+@app.get("/sitemap.xml")
+def get_sitemap():
+    return serve_file("sitemap.xml", "application/xml", "no-cache")
+
+
 @app.get("/logo.png")
 def get_logo():
     return serve_file("logo.png", "image/png", "public, max-age=86400")
