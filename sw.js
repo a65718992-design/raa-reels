@@ -2,17 +2,17 @@
 "use strict";
 
 /* =====================================================
-   R.A.A REELS — NEXUS SERVICE WORKER V5
+   R.A.A REELS — NEXUS SERVICE WORKER V10
    A1 EXPRESS
+   Lightweight • Secure • Offline App Shell
    ===================================================== */
 
 const CONFIG = Object.freeze({
-  VERSION: "v5",
-  PREFIX: "raa-nexus-",
+  VERSION: "v10",
+  PREFIX: "raa-smart-hub-",
 
-  NETWORK_TIMEOUT: 4000,
+  NETWORK_TIMEOUT: 8000,
   MAX_STATIC_ENTRIES: 80,
-  MAX_PAGE_ENTRIES: 20,
 
   CORE_FILES: [
     "/",
@@ -21,47 +21,37 @@ const CONFIG = Object.freeze({
     "/logo.png"
   ],
 
+  PRIVATE_PATHS: [
+    "/api",
+    "/admin",
+    "/health",
+    "/share",
+    "/robots.txt",
+    "/sitemap.xml"
+  ],
+
   OFFLINE_MESSAGE:
-    "R.A.A Reels is offline. Please reconnect and try again."
+    "R.A.A Reels is offline. Connect to the internet to download media."
 });
 
 const CACHE = Object.freeze({
   CORE: `${CONFIG.PREFIX}core-${CONFIG.VERSION}`,
-  STATIC: `${CONFIG.PREFIX}static-${CONFIG.VERSION}`,
-  PAGES: `${CONFIG.PREFIX}pages-${CONFIG.VERSION}`
+  STATIC: `${CONFIG.PREFIX}static-${CONFIG.VERSION}`
 });
-
-const PRIVATE_PATHS = [
-  "/api",
-  "/admin",
-  "/health",
-  "/share",
-  "/robots.txt",
-  "/sitemap.xml"
-];
-
-const STATIC_EXTENSIONS =
-  /\.(?:css|js|mjs|png|jpg|jpeg|webp|svg|ico|woff|woff2|ttf)$/i;
 
 
 /* =====================================================
    UTILITIES
    ===================================================== */
 
-function isPrivatePath(pathname) {
-  return PRIVATE_PATHS.some(path =>
-    pathname === path || pathname.startsWith(path + "/")
-  );
-}
-
 function isSameOrigin(url) {
   return url.origin === self.location.origin;
 }
 
-function isStaticRequest(request, url) {
-  return (
-    ["style", "script", "image", "font"].includes(request.destination) ||
-    STATIC_EXTENSIONS.test(url.pathname)
+function isPrivatePath(pathname) {
+  return CONFIG.PRIVATE_PATHS.some(path =>
+    pathname === path ||
+    pathname.startsWith(path + "/")
   );
 }
 
@@ -75,44 +65,53 @@ function isSafeResponse(response) {
   const cacheControl =
     response.headers.get("Cache-Control") || "";
 
-  if (/\b(no-store|private)\b/i.test(cacheControl)) {
+  if (/\b(no-store|private|no-cache)\b/i.test(cacheControl)) {
+    return false;
+  }
+
+  const contentDisposition =
+    response.headers.get("Content-Disposition") || "";
+
+  if (/attachment/i.test(contentDisposition)) {
     return false;
   }
 
   return true;
 }
 
-function normalizedPageRequest(request) {
-  const url = new URL(request.url);
+function isSafeStaticRequest(request, url) {
+  const allowedDestinations = [
+    "style",
+    "script",
+    "image",
+    "font"
+  ];
 
-  // Only harmless app-shell parameters are allowed.
-  if (url.search) {
-    const allowed = ["source", "action"];
+  const allowedExtensions =
+    /\.(?:css|js|mjs|png|jpg|jpeg|webp|svg|ico|woff|woff2|ttf)$/i;
 
-    for (const key of url.searchParams.keys()) {
-      if (!allowed.includes(key)) return null;
-    }
+  return (
+    allowedDestinations.includes(request.destination) ||
+    allowedExtensions.test(url.pathname)
+  );
+}
 
-    if (url.searchParams.has("source") &&
-        url.searchParams.get("source") !== "pwa") {
-      return null;
-    }
+function isCacheableRequest(request, url) {
+  if (request.method !== "GET") return false;
 
-    if (url.searchParams.has("action") &&
-        !["download", "history"].includes(
-          url.searchParams.get("action")
-        )) {
-      return null;
-    }
-  }
+  if (!isSameOrigin(url)) return false;
 
-  url.search = "";
-  url.hash = "";
+  if (url.search || url.hash) return false;
 
-  return new Request(url.href, {
-    method: "GET",
-    credentials: "same-origin"
-  });
+  if (isPrivatePath(url.pathname)) return false;
+
+  if (request.headers.has("Range")) return false;
+
+  if (request.headers.has("Authorization")) return false;
+
+  if (request.headers.has("Cookie")) return false;
+
+  return true;
 }
 
 
@@ -120,28 +119,42 @@ function normalizedPageRequest(request) {
    CACHE MANAGEMENT
    ===================================================== */
 
-async function trimCache(cacheName, maxEntries) {
-  const cache = await caches.open(cacheName);
-  const keys = await cache.keys();
+async function trimCache(cacheName) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
 
-  if (keys.length <= maxEntries) return;
+    if (keys.length <= CONFIG.MAX_STATIC_ENTRIES) {
+      return;
+    }
 
-  const excess = keys.length - maxEntries;
+    const excess =
+      keys.length - CONFIG.MAX_STATIC_ENTRIES;
 
-  await Promise.all(
-    keys.slice(0, excess).map(key => cache.delete(key))
-  );
+    await Promise.all(
+      keys.slice(0, excess).map(key =>
+        cache.delete(key)
+      )
+    );
+
+  } catch (error) {
+    console.warn("[RAA] Cache trim failed:", error);
+  }
 }
 
-async function storeResponse(cacheName, request, response, limit) {
+async function storeResponse(cacheName, request, response) {
   try {
     if (!isSafeResponse(response)) return;
+
+    const url = new URL(request.url);
+
+    if (!isCacheableRequest(request, url)) return;
 
     const cache = await caches.open(cacheName);
 
     await cache.put(request, response.clone());
 
-    await trimCache(cacheName, limit);
+    await trimCache(cacheName);
 
   } catch (error) {
     console.warn("[RAA] Cache storage failed:", error);
@@ -151,11 +164,13 @@ async function storeResponse(cacheName, request, response, limit) {
 async function removeOldCaches() {
   const names = await caches.keys();
 
+  const currentCaches = Object.values(CACHE);
+
   await Promise.all(
     names
       .filter(name =>
         name.startsWith(CONFIG.PREFIX) &&
-        !Object.values(CACHE).includes(name)
+        !currentCaches.includes(name)
       )
       .map(name => caches.delete(name))
   );
@@ -163,28 +178,90 @@ async function removeOldCaches() {
 
 
 /* =====================================================
-   NETWORK WITH TIMEOUT
+   NETWORK TIMEOUT
    ===================================================== */
 
-function timeoutPromise(milliseconds) {
-  return new Promise((_, reject) => {
-    setTimeout(
-      () => reject(new Error("Network timeout")),
-      milliseconds
-    );
-  });
-}
-
 async function fetchWithTimeout(request) {
-  return Promise.race([
-    fetch(request),
-    timeoutPromise(CONFIG.NETWORK_TIMEOUT)
-  ]);
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+    () => controller.abort(),
+    CONFIG.NETWORK_TIMEOUT
+  );
+
+  try {
+    return await fetch(request, {
+      signal: controller.signal
+    });
+
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 
 /* =====================================================
-   INSTALL — CORE APP CACHE
+   OFFLINE RESPONSE
+   ===================================================== */
+
+function offlineResponse() {
+  return new Response(
+    `<!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta name="theme-color" content="#09070e">
+      <title>R.A.A Reels — Offline</title>
+      <style>
+        * { box-sizing: border-box; }
+        body {
+          margin: 0;
+          min-height: 100vh;
+          display: grid;
+          place-items: center;
+          background: #09070e;
+          color: #fff;
+          font-family: Arial, sans-serif;
+          text-align: center;
+          padding: 24px;
+        }
+        main { max-width: 380px; }
+        h1 { color: #b58aff; }
+        p { color: #bbb; line-height: 1.6; }
+        button {
+          padding: 13px 24px;
+          border: 0;
+          border-radius: 12px;
+          background: #8b5cf6;
+          color: white;
+          font-weight: bold;
+        }
+      </style>
+    </head>
+    <body>
+      <main>
+        <h1>R.A.A REELS</h1>
+        <h2>You are offline</h2>
+        <p>${CONFIG.OFFLINE_MESSAGE}</p>
+        <button onclick="location.reload()">Try Again</button>
+        <p>A1 EXPRESS</p>
+      </main>
+    </body>
+    </html>`,
+    {
+      status: 503,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store"
+      }
+    }
+  );
+}
+
+
+/* =====================================================
+   INSTALL — CORE APP SHELL
    ===================================================== */
 
 self.addEventListener("install", event => {
@@ -194,20 +271,28 @@ self.addEventListener("install", event => {
 
       await Promise.allSettled(
         CONFIG.CORE_FILES.map(async file => {
-          const response = await fetch(file, {
-            cache: "reload"
-          });
+          try {
+            const response = await fetch(file, {
+              cache: "reload",
+              credentials: "same-origin"
+            });
 
-          if (!response.ok) {
-            throw new Error(`Cannot cache ${file}`);
+            if (isSafeResponse(response)) {
+              await cache.put(file, response);
+            }
+
+          } catch (error) {
+            console.warn(
+              "[RAA] Core file unavailable:",
+              file
+            );
           }
-
-          await cache.put(file, response);
         })
       );
 
-      // Activate the latest version.
       await self.skipWaiting();
+
+      console.info("[RAA] NEXUS V10 installed.");
 
     })()
   );
@@ -215,7 +300,7 @@ self.addEventListener("install", event => {
 
 
 /* =====================================================
-   ACTIVATE — CLEANUP AND CLAIM
+   ACTIVATE — OLD CACHE CLEANUP
    ===================================================== */
 
 self.addEventListener("activate", event => {
@@ -225,7 +310,7 @@ self.addEventListener("activate", event => {
 
       await self.clients.claim();
 
-      console.info("[RAA] NEXUS V5 activated.");
+      console.info("[RAA] NEXUS V10 activated.");
 
     })()
   );
@@ -237,44 +322,37 @@ self.addEventListener("activate", event => {
    ===================================================== */
 
 async function handleNavigation(request) {
-  const cacheKey = normalizedPageRequest(request);
-
   try {
     const response = await fetchWithTimeout(request);
 
-    if (response.ok && cacheKey) {
-      await storeResponse(
-        CACHE.PAGES,
-        cacheKey,
-        response,
-        CONFIG.MAX_PAGE_ENTRIES
-      );
+    if (response.ok) {
+      const url = new URL(request.url);
+
+      if (
+        !url.search &&
+        !url.hash &&
+        !isPrivatePath(url.pathname)
+      ) {
+        await storeResponse(
+          CACHE.CORE,
+          new Request(url.origin + url.pathname),
+          response
+        );
+      }
     }
 
     return response;
 
   } catch (error) {
-    if (cacheKey) {
-      const cached = await caches.match(cacheKey);
-
-      if (cached) return cached;
-    }
-
-    const core = await caches.open(CACHE.CORE);
+    const cache = await caches.open(CACHE.CORE);
 
     const fallback =
-      await core.match("/") ||
-      await core.match("/index.html");
+      await cache.match("/") ||
+      await cache.match("/index.html");
 
     if (fallback) return fallback;
 
-    return new Response(CONFIG.OFFLINE_MESSAGE, {
-      status: 503,
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-store"
-      }
-    });
+    return offlineResponse();
   }
 }
 
@@ -285,36 +363,44 @@ async function handleNavigation(request) {
 
 async function handleStatic(request) {
   const cache = await caches.open(CACHE.STATIC);
+
   const cached = await cache.match(request);
 
-  const update = fetch(request)
-    .then(async response => {
-      await storeResponse(
-        CACHE.STATIC,
-        request,
-        response,
-        CONFIG.MAX_STATIC_ENTRIES
-      );
-
-      return response;
-    });
-
   if (cached) {
-    // Return cached content immediately.
-    // Refresh cache in the background.
+    // Refresh safely in the background.
+    const refresh = fetch(request)
+      .then(response =>
+        storeResponse(CACHE.STATIC, request, response)
+      )
+      .catch(error => {
+        console.warn("[RAA] Background refresh failed.");
+      });
+
     return cached;
   }
 
   try {
-    return await update;
-  } catch {
-    return new Response("Resource unavailable offline.", {
-      status: 503,
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-store"
+    const response = await fetch(request);
+
+    await storeResponse(
+      CACHE.STATIC,
+      request,
+      response
+    );
+
+    return response;
+
+  } catch (error) {
+    return new Response(
+      "Resource unavailable offline.",
+      {
+        status: 503,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store"
+        }
       }
-    });
+    );
   }
 }
 
@@ -332,48 +418,47 @@ self.addEventListener("fetch", event => {
 
   if (!isSameOrigin(url)) return;
 
-  // Never intercept private or dynamic endpoints.
   if (isPrivatePath(url.pathname)) return;
 
-  // Never cache range or authenticated requests.
   if (
     request.headers.has("Range") ||
-    request.headers.has("Authorization")
+    request.headers.has("Authorization") ||
+    request.headers.has("Cookie")
   ) {
     return;
   }
 
-  // Share links and other query-bearing requests
-  // are never cached.
-  if (
-    url.search &&
-    !(
-      request.mode === "navigate" &&
-      normalizedPageRequest(request)
-    )
-  ) {
-    return;
-  }
+  // Never cache query-bearing requests.
+  if (url.search || url.hash) return;
 
+  // Navigation requests.
   if (request.mode === "navigate") {
-    event.respondWith(handleNavigation(request));
+    event.respondWith(
+      handleNavigation(request)
+    );
     return;
   }
 
-  if (isStaticRequest(request, url)) {
-    event.respondWith(handleStatic(request));
+  // Only known static assets.
+  if (isSafeStaticRequest(request, url)) {
+    event.respondWith(
+      handleStatic(request)
+    );
   }
 });
 
 
 /* =====================================================
-   MESSAGE — CONTROLLED CACHE OPERATIONS
+   MESSAGE — CACHE CONTROL
    ===================================================== */
 
 self.addEventListener("message", event => {
   const message = event.data;
 
-  if (!message || typeof message.type !== "string") {
+  if (
+    !message ||
+    typeof message.type !== "string"
+  ) {
     return;
   }
 
@@ -388,9 +473,14 @@ self.addEventListener("message", event => {
 
         await Promise.all(
           names
-            .filter(name => name.startsWith(CONFIG.PREFIX))
+            .filter(name =>
+              name.startsWith(CONFIG.PREFIX)
+            )
             .map(name => caches.delete(name))
         );
+
+        console.info("[RAA] App caches cleared.");
+
       })()
     );
   }
@@ -402,9 +492,15 @@ self.addEventListener("message", event => {
    ===================================================== */
 
 self.addEventListener("error", event => {
-  console.error("[RAA SW] Runtime error:", event.message);
+  console.error(
+    "[RAA SW] Runtime error:",
+    event.message
+  );
 });
 
 self.addEventListener("unhandledrejection", event => {
-  console.error("[RAA SW] Unhandled rejection:", event.reason);
+  console.error(
+    "[RAA SW] Unhandled rejection:",
+    event.reason
+  );
 });
