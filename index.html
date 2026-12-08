@@ -1,51 +1,882 @@
 
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>R.A.A Reels – Free Instagram Media Downloader | Smart Media Hub</title>
-
-  <meta name="description" content="R.A.A Reels Smart Media Hub is a simple, ad-free media tool for saving public Instagram Reels and posts you have permission to download. Mobile-friendly and easy to use.">
-
-  <meta name="keywords" content="R.A.A Reels, RAA Reels, Instagram Reels downloader, Instagram video downloader, Instagram audio downloader, WhatsApp status saver, Smart Media Hub">
-
-  <meta name="author" content="A1 Express">
-  <meta name="application-name" content="R.A.A Reels">
   <meta name="theme-color" content="#09070e">
-  <meta name="robots" content="index, follow, max-image-preview:large">
-
+  <meta name="description" content="R.A.A Reels is a simple, ad-free Instagram media downloader and WhatsApp status saver.">
+  <meta name="keywords" content="R.A.A Reels, Instagram Reels downloader, Instagram video downloader, WhatsApp status saver">
+  <meta name="author" content="A1 Express">
+  <meta name="robots" content="index, follow">
+  <title>R.A.A Reels – Premium Media Downloader</title>
   <link rel="canonical" href="https://raa-reels.onrender.com/">
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/logo.png" type="image/png">
   <link rel="apple-touch-icon" href="/logo.png">
-
-  <!-- Open Graph: Social sharing preview -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="R.A.A Reels – Smart Media Hub">
-  <meta property="og:description" content="Simple, ad-free and mobile-friendly media tools for content you have permission to save.">
+  <meta property="og:description" content="Your simple, ad-free media downloader.">
   <meta property="og:url" content="https://raa-reels.onrender.com/">
   <meta property="og:image" content="https://raa-reels.onrender.com/logo.png">
-  <meta property="og:site_name" content="R.A.A Reels">
-
-  <!-- Twitter / X sharing preview -->
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="R.A.A Reels – Smart Media Hub">
-  <meta name="twitter:description" content="Simple and mobile-friendly media tools from R.A.A Reels.">
+  <meta name="twitter:title" content="R.A.A Reels">
+  <meta name="twitter:description" content="Premium Smart Media Hub">
   <meta name="twitter:image" content="https://raa-reels.onrender.com/logo.png">
 
-  <!-- Search engine structured data -->
   <script type="application/ld+json">
   {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "R.A.A Reels",
-    "alternateName": "R.A.A Smart Media Hub",
-    "url": "https://raa-reels.onrender.com/",
-    "description": "A mobile-friendly media tool for saving public Instagram content that users own or have permission to download.",
-    "applicationCategory": "MultimediaApplication",
-    "operatingSystem": "Android, iOS, Windows, macOS"
+    "@context":"https://schema.org",
+    "@type":"WebApplication",
+    "name":"R.A.A Reels",
+    "alternateName":"R.A.A Smart Media Hub",
+    "url":"https://raa-reels.onrender.com/",
+    "description":"A mobile-friendly media downloader for content users own or have permission to save.",
+    "applicationCategory":"MultimediaApplication",
+    "operatingSystem":"Android, iOS, Windows, macOS"
   }
   </script>
 
   <style>
+    :root {
+      --bg:#08070d;
+      --panel:#11101a;
+      --panel2:#171522;
+      --purple:#9b5cff;
+      --purple2:#7138d5;
+      --gold:#ffd36a;
+      --muted:#9995a8;
+      --white:#f8f6ff;
+      --border:rgba(255,255,255,.09);
+      --radius:22px;
+    }
+
+    * { box-sizing:border-box; margin:0; padding:0; }
+
+    body {
+      min-height:100vh;
+      color:var(--white);
+      background:
+        radial-gradient(ellipse at 50% -15%,rgba(126,65,220,.23),transparent 48%),
+        radial-gradient(ellipse at 100% 55%,rgba(99,45,165,.10),transparent 35%),
+        var(--bg);
+      font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    button,input,select { font:inherit; }
+    button { cursor:pointer; }
+    .app { width:min(100% - 30px,720px); margin:auto; padding-bottom:35px; }
+
+    header {
+      height:76px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid var(--border);
+    }
+
+    .brand { display:flex; align-items:center; gap:11px; }
+    .brand-logo {
+      width:43px;height:43px;border-radius:14px;
+      object-fit:cover;
+      background:linear-gradient(135deg,#9c5bff,#3a176b);
+      box-shadow:0 0 22px rgba(155,92,255,.28);
+    }
+
+    .brand-name { font-size:19px;font-weight:900;letter-spacing:1px; }
+    .brand-name span { color:var(--gold); }
+    .brand-sub { color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:2px; }
+
+    .header-actions { display:flex;gap:8px; }
+    .icon-btn {
+      width:39px;height:39px;border-radius:13px;
+      border:1px solid var(--border);
+      color:white;background:rgba(255,255,255,.045);
+      display:grid;place-items:center;font-size:17px;
+    }
+
+    .hero { text-align:center;padding:43px 8px 29px; }
+    .eyebrow {
+      display:inline-flex;align-items:center;gap:7px;
+      border:1px solid rgba(177,123,255,.28);
+      background:rgba(139,83,222,.10);
+      color:#d4b5ff;padding:7px 13px;border-radius:50px;
+      font-size:10px;font-weight:800;letter-spacing:1.6px;
+    }
+
+    .eyebrow i {
+      width:6px;height:6px;border-radius:50%;
+      background:#b78aff;box-shadow:0 0 10px #b78aff;
+    }
+
+    .hero h1 {
+      margin:19px 0 10px;
+      font-size:clamp(34px,8vw,55px);
+      line-height:1.08;font-weight:950;letter-spacing:-2px;
+    }
+
+    .hero h1 span {
+      background:linear-gradient(100deg,#fff 5%,#c59aff 48%,#ffd879 95%);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+
+    .hero p { color:var(--muted);font-size:13px;line-height:1.7;max-width:390px;margin:auto; }
+
+    .main-card {
+      position:relative;overflow:hidden;
+      background:linear-gradient(145deg,rgba(31,25,46,.96),rgba(14,13,22,.98));
+      border:1px solid rgba(180,130,255,.19);
+      border-radius:27px;padding:22px;
+      box-shadow:0 22px 65px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.05);
+    }
+
+    .main-card:before {
+      content:"";position:absolute;width:230px;height:230px;
+      background:rgba(136,76,222,.12);filter:blur(65px);
+      top:-150px;right:-60px;pointer-events:none;
+    }
+
+    .section-heading { display:flex;align-items:center;gap:12px;margin-bottom:19px;position:relative; }
+    .section-icon {
+      width:43px;height:43px;border-radius:14px;
+      display:grid;place-items:center;font-size:21px;
+      background:linear-gradient(145deg,#a45dff,#5724a8);
+      box-shadow:0 7px 22px rgba(137,77,218,.25);
+    }
+
+    .section-heading h2 { font-size:17px;font-weight:850; }
+    .section-heading p { color:var(--muted);font-size:11px;margin-top:4px; }
+
+    .field-label {
+      display:block;font-size:11px;font-weight:750;
+      color:#c8c3d4;margin:0 0 9px 2px;
+    }
+
+    .url-wrap {
+      display:flex;align-items:center;gap:8px;
+      padding:6px;background:#090810;
+      border:1px solid rgba(174,123,255,.24);
+      border-radius:15px;transition:.2s;
+    }
+
+    .url-wrap:focus-within {
+      border-color:var(--purple);
+      box-shadow:0 0 0 3px rgba(155,92,255,.10);
+    }
+
+    .url-wrap input {
+      min-width:0;flex:1;background:transparent;border:0;
+      outline:0;color:white;padding:12px 9px;font-size:13px;
+    }
+
+    input::placeholder { color:#716d7d; }
+    .paste-btn {
+      border:0;border-radius:10px;padding:10px 13px;
+      background:#252034;color:#d9c5ff;font-size:11px;font-weight:800;
+    }
+
+    .settings {
+      display:grid;grid-template-columns:1fr 1fr;
+      gap:12px;margin-top:17px;
+    }
+
+    .setting-box {
+      padding:13px;background:rgba(255,255,255,.035);
+      border:1px solid var(--border);border-radius:14px;
+    }
+
+    .setting-box label {
+      display:block;font-size:10px;color:var(--muted);
+      font-weight:750;margin-bottom:9px;
+    }
+
+    .setting-box select {
+      width:100%;background:#171421;color:white;
+      border:1px solid #393146;border-radius:9px;
+      padding:10px 8px;outline:none;font-size:12px;
+    }
+
+    .download-actions { display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:19px; }
+
+    .download-btn {
+      border:0;border-radius:14px;padding:15px 10px;
+      font-weight:850;font-size:13px;
+      display:flex;justify-content:center;align-items:center;gap:8px;
+      transition:transform .18s,filter .18s;
+    }
+
+    .download-btn:active,.action-btn:active { transform:scale(.97); }
+    .video-btn {
+      color:white;background:linear-gradient(115deg,#a15aff,#7036cf);
+      box-shadow:0 8px 22px rgba(137,77,218,.22);
+    }
+
+    .audio-btn {
+      color:#211706;background:linear-gradient(115deg,#ffe49a,#eab94f);
+      box-shadow:0 8px 22px rgba(234,185,79,.12);
+    }
+
+    button:disabled { opacity:.55;cursor:not-allowed; }
+
+    .status {
+      display:none;margin-top:15px;padding:12px 13px;
+      border-radius:12px;font-size:12px;line-height:1.5;
+      background:rgba(255,255,255,.05);color:#ddd5ed;
+      border:1px solid var(--border);
+    }
+
+    .status.show { display:block; }
+    .status.error { color:#ffaaaa;border-color:rgba(255,100,100,.25); }
+    .status.success { color:#a9f4c5;border-color:rgba(80,220,140,.22); }
+
+    .loader {
+      display:inline-block;width:13px;height:13px;
+      border:2px solid rgba(255,255,255,.3);
+      border-top-color:white;border-radius:50%;
+      animation:spin .7s linear infinite;vertical-align:middle;margin-right:7px;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    .divider-label {
+      display:flex;align-items:center;gap:12px;
+      color:#777283;font-size:10px;font-weight:800;
+      letter-spacing:1.5px;margin:27px 0;
+    }
+    .divider-label:before,.divider-label:after {
+      content:"";height:1px;background:var(--border);flex:1;
+    }
+
+    .whatsapp-card {
+      background:linear-gradient(145deg,rgba(17,31,26,.85),rgba(14,14,21,.96));
+      border:1px solid rgba(67,190,126,.18);
+      border-radius:23px;padding:20px;
+    }
+
+    .whatsapp-card .section-icon {
+      background:linear-gradient(145deg,#39d98a,#12844d);
+      box-shadow:0 7px 22px rgba(39,190,115,.15);
+    }
+
+    .wa-info {
+      font-size:11px;color:#aaaeb0;line-height:1.7;margin:-4px 0 15px;
+    }
+
+    .file-picker {
+      display:block;text-align:center;padding:18px 12px;
+      border:1px dashed rgba(73,207,139,.42);
+      background:rgba(39,174,103,.055);
+      border-radius:15px;color:#b8f5d0;
+      font-size:12px;font-weight:800;
+    }
+
+    .file-picker span { display:block;font-size:25px;margin-bottom:8px; }
+    #statusFiles { display:none; }
+
+    .file-list { display:grid;gap:9px;margin-top:13px; }
+    .file-item {
+      display:flex;align-items:center;gap:10px;
+      padding:9px;background:rgba(255,255,255,.045);
+      border:1px solid var(--border);border-radius:12px;
+    }
+
+    .file-thumb {
+      width:48px;height:48px;border-radius:9px;
+      background:#25222d;object-fit:cover;flex-shrink:0;
+    }
+
+    .file-info { min-width:0;flex:1; }
+    .file-info strong {
+      display:block;font-size:11px;overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap;
+    }
+    .file-info small { color:var(--muted);font-size:10px; }
+    .file-download {
+      border:0;background:#174d34;color:#b9f4d0;
+      border-radius:9px;padding:9px 11px;font-size:11px;font-weight:800;
+    }
+
+    .clear-files {
+      margin-top:11px;background:transparent;border:0;
+      color:#a9d9bd;font-size:11px;text-decoration:underline;
+    }
+
+    .library { margin-top:27px; }
+    .library-top { display:flex;align-items:center;justify-content:space-between;margin-bottom:14px; }
+    .library-top h3 { font-size:15px; }
+    .clear-history {
+      border:0;background:transparent;color:#bda0ed;font-size:11px;
+    }
+
+    .tabs { display:flex;gap:7px;margin-bottom:13px; }
+    .tab {
+      border:1px solid var(--border);background:rgba(255,255,255,.035);
+      color:#aaa5b8;border-radius:10px;padding:9px 13px;
+      font-size:11px;font-weight:750;
+    }
+    .tab.active {
+      color:white;border-color:rgba(167,112,255,.45);
+      background:rgba(139,82,220,.17);
+    }
+
+    .media-list { display:grid;gap:9px; }
+    .media-row {
+      display:flex;align-items:center;gap:10px;
+      background:rgba(255,255,255,.035);
+      border:1px solid var(--border);border-radius:13px;padding:11px;
+    }
+    .media-symbol {
+      width:37px;height:37px;border-radius:11px;
+      display:grid;place-items:center;background:#29213a;font-size:16px;
+    }
+    .media-details { flex:1;min-width:0; }
+    .media-details strong {
+      display:block;font-size:11px;overflow:hidden;
+      text-overflow:ellipsis;white-space:nowrap;
+    }
+    .media-details small { display:block;color:var(--muted);font-size:10px;margin-top:4px; }
+    .fav-btn {
+      border:0;background:transparent;color:#ffd36a;font-size:19px;padding:5px;
+    }
+
+    .empty {
+      text-align:center;padding:24px 10px;
+      border:1px dashed var(--border);border-radius:14px;
+      color:#777283;font-size:11px;line-height:1.7;
+    }
+
+    .bottom-actions { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px; }
+    .action-btn {
+      border:1px solid var(--border);background:rgba(255,255,255,.045);
+      color:#e8e2f3;padding:13px 8px;border-radius:13px;
+      font-size:11px;font-weight:800;
+    }
+
+    footer { text-align:center;padding:28px 8px 10px;color:#777283;font-size:10px;line-height:1.9; }
+    footer strong { color:var(--gold);letter-spacing:1px; }
+    footer a { color:#b99aee;text-decoration:none; }
+
+    @media(max-width:420px) {
+      .app { width:calc(100% - 22px); }
+      .main-card,.whatsapp-card { padding:16px; }
+      .hero { padding-top:35px; }
+      .hero h1 { letter-spacing:-1.5px; }
+      .download-btn { font-size:12px;padding:14px 6px; }
+      .settings { gap:8px; }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      *,*:before,*:after { animation-duration:.01ms!important;transition-duration:.01ms!important; }
+    }
+  </style>
 </head>
+
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <img class="brand-logo" src="/logo.png" alt="R.A.A Reels logo"
+           onerror="this.style.display='none'">
+      <div>
+        <div class="brand-name">R.A.A <span>REELS</span></div>
+        <div class="brand-sub">SMART MEDIA HUB</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="shareBtn" aria-label="Share app">↗</button>
+      <button class="icon-btn" id="installBtn" aria-label="Install app">↓</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow"><i></i> SIMPLE. FAST. PRIVATE.</div>
+    <h1>Your Media.<br><span>Your Way.</span></h1>
+    <p>One clean space for your Instagram downloads and saved status files.</p>
+  </section>
+
+  <main>
+    <section class="main-card">
+      <div class="section-heading">
+        <div class="section-icon">◎</div>
+        <div>
+          <h2>Instagram Downloader</h2>
+          <p>Reels, posts and supported public media</p>
+        </div>
+      </div>
+
+      <label class="field-label" for="mediaUrl">PASTE INSTAGRAM LINK</label>
+      <div class="url-wrap">
+        <input id="mediaUrl" type="url" placeholder="https://www.instagram.com/reel/..."
+               autocomplete="off" inputmode="url">
+        <button class="paste-btn" id="pasteBtn">PASTE</button>
+      </div>
+
+      <div class="settings">
+        <div class="setting-box">
+          <label for="quality">VIDEO QUALITY</label>
+          <select id="quality">
+            <option value="144">144p</option>
+            <option value="240">240p</option>
+            <option value="360">360p</option>
+            <option value="480">480p</option>
+            <option value="720">720p</option>
+            <option value="1080" selected>1080p</option>
+            <option value="1440">1440p</option>
+            <option value="2160">2160p (4K)</option>
+            <option value="4320">4320p (8K)</option>
+          </select>
+        </div>
+        <div class="setting-box">
+          <label for="bitrate">AUDIO BITRATE</label>
+          <select id="bitrate">
+            <option value="64">64 kbps</option>
+            <option value="128">128 kbps</option>
+            <option value="192" selected>192 kbps</option>
+            <option value="256">256 kbps</option>
+            <option value="320">320 kbps</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="download-actions">
+        <button class="download-btn video-btn" id="videoBtn">▶ Video Download</button>
+        <button class="download-btn audio-btn" id="audioBtn">♫ Audio Download</button>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <div class="divider-label">YOUR LOCAL MEDIA</div>
+
+    <section class="whatsapp-card">
+      <div class="section-heading">
+        <div class="section-icon">◉</div>
+        <div>
+          <h2>WhatsApp Status Saver</h2>
+          <p>Preview and save status files from your phone</p>
+        </div>
+      </div>
+
+      <p class="wa-info">
+        Select status photos or videos already available on your device.
+        Your selected files stay on your device.
+      </p>
+
+      <label class="file-picker" for="statusFiles">
+        <span>＋</span>
+        SELECT PHOTOS OR VIDEOS
+        <small style="display:block;margin-top:6px;color:#8fae9c;font-weight:500">
+          Choose files from your phone
+        </small>
+      </label>
+      <input id="statusFiles" type="file" accept="image/*,video/*" multiple>
+      <div class="file-list" id="fileList"></div>
+      <button class="clear-files" id="clearFiles" hidden>Clear selected files</button>
+    </section>
+
+    <section class="library">
+      <div class="library-top">
+        <h3>Your Library</h3>
+        <button class="clear-history" id="clearHistory">Clear history</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="historyTab">Recent</button>
+        <button class="tab" id="favouritesTab">Favourites ★</button>
+      </div>
+      <div class="media-list" id="mediaList"></div>
+    </section>
+
+    <div class="bottom-actions">
+      <button class="action-btn" id="bottomShare">↗ Share R.A.A Reels</button>
+      <button class="action-btn" id="bottomInstall">↓ Install App</button>
+    </div>
+  </main>
+
+  <footer>
+    Made for simple media saving<br>
+    <strong>A1 EXPRESS</strong> · R.A.A REELS<br>
+    <a href="https://raa-reels.onrender.com/">raa-reels.onrender.com</a>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const HISTORY_KEY = "raa_media_history_v1";
+  const FAV_KEY = "raa_media_favourites_v1";
+  const APP_URL = "https://raa-reels.onrender.com/";
+
+  let history = readStore(HISTORY_KEY);
+  let favourites = readStore(FAV_KEY);
+  let activeTab = "history";
+  let selectedFiles = [];
+  let installPrompt = null;
+  let busy = false;
+
+  function readStore(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveStore() {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0,50)));
+      localStorage.setItem(FAV_KEY, JSON.stringify(favourites.slice(0,50)));
+    } catch {}
+  }
+
+  function showStatus(message, type = "") {
+    const box = $("status");
+    box.className = "status show " + type;
+    box.textContent = message;
+  }
+
+  function setBusy(value) {
+    busy = value;
+    $("videoBtn").disabled = value;
+    $("audioBtn").disabled = value;
+    $("videoBtn").innerHTML = value ? '<span class="loader"></span>Processing' : "▶ Video Download";
+    $("audioBtn").innerHTML = value ? '<span class="loader"></span>Processing' : "♫ Audio Download";
+  }
+
+  function validInstagramUrl(value) {
+    try {
+      const url = new URL(value);
+      return (
+        (url.protocol === "https:" || url.protocol === "http:") &&
+        /(^|\.)instagram\.com$/i.test(url.hostname) &&
+        /^\/(reel|reels|p)\//i.test(url.pathname)
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  function getFilename(response, mediaType) {
+    const header = response.headers.get("Content-Disposition") || "";
+    const match = header.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
+    if (match) {
+      try { return decodeURIComponent(match[1].replace(/"/g, "").trim()); }
+      catch {}
+    }
+    return "raa-reels-" + Date.now() + (mediaType === "audio" ? ".mp3" : ".mp4");
+  }
+
+  async function downloadMedia(mediaType) {
+    if (busy) return;
+
+    const url = $("mediaUrl").value.trim();
+    if (!validInstagramUrl(url)) {
+      showStatus("Please enter a valid Instagram Reel or post link.", "error");
+      return;
+    }
+
+    setBusy(true);
+    showStatus("Preparing your " + mediaType + "... Please wait.");
+
+    try {
+      const response = await fetch("/api/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url,
+          media_type: mediaType,
+          quality: Number($("quality").value),
+          audio_bitrate: Number($("bitrate").value)
+        })
+      });
+
+      if (!response.ok) {
+        let message = "Download failed. Please try again.";
+        try {
+          const data = await response.json();
+          message = data.detail || data.message || data.error || message;
+        } catch {}
+        throw new Error(message);
+      }
+
+      const blob = await response.blob();
+      if (!blob.size) throw new Error("The server returned an empty file.");
+
+      const filename = getFilename(response, mediaType);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+
+      const item = {
+        id: Date.now(),
+        url,
+        filename,
+        type: mediaType,
+        date: new Date().toLocaleString()
+      };
+
+      history.unshift(item);
+      history = history.slice(0,50);
+      saveStore();
+      renderLibrary();
+      showStatus("Download started: " + filename, "success");
+    } catch (error) {
+      showStatus(error.message || "Something went wrong. Please try again.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  $("videoBtn").addEventListener("click", () => downloadMedia("video"));
+  $("audioBtn").addEventListener("click", () => downloadMedia("audio"));
+
+  $("pasteBtn").addEventListener("click", async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        $("mediaUrl").value = text.trim();
+        showStatus("Link pasted. Choose Video or Audio.");
+      } else {
+        showStatus("Clipboard is empty.", "error");
+      }
+    } catch {
+      $("mediaUrl").focus();
+      showStatus("Clipboard access unavailable. Long-press the box and choose Paste.");
+    }
+  });
+
+  function renderLibrary() {
+    const list = $("mediaList");
+    const items = activeTab === "history" ? history : favourites;
+
+    $("historyTab").classList.toggle("active", activeTab === "history");
+    $("favouritesTab").classList.toggle("active", activeTab === "favourites");
+
+    list.replaceChildren();
+
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = activeTab === "history"
+        ? "Your recent downloads will appear here."
+        : "Your favourite downloads will appear here.";
+      list.appendChild(empty);
+      return;
+    }
+
+    items.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "media-row";
+
+      const symbol = document.createElement("div");
+      symbol.className = "media-symbol";
+      symbol.textContent = item.type === "audio" ? "♫" : "▶";
+
+      const details = document.createElement("div");
+      details.className = "media-details";
+
+      const name = document.createElement("strong");
+      name.textContent = item.filename || "R.A.A Reels download";
+
+      const date = document.createElement("small");
+      date.textContent = item.date || "";
+
+      details.append(name, date);
+
+      const fav = document.createElement("button");
+      fav.className = "fav-btn";
+      fav.textContent = favourites.some(f => f.id === item.id) ? "★" : "☆";
+      fav.setAttribute("aria-label", "Toggle favourite");
+      fav.addEventListener("click", () => toggleFavourite(item));
+
+      row.append(symbol, details, fav);
+      list.appendChild(row);
+    });
+  }
+
+  function toggleFavourite(item) {
+    const exists = favourites.some(f => f.id === item.id);
+    favourites = exists
+      ? favourites.filter(f => f.id !== item.id)
+      : [item, ...favourites].slice(0,50);
+    saveStore();
+    renderLibrary();
+  }
+
+  $("historyTab").addEventListener("click", () => {
+    activeTab = "history";
+    renderLibrary();
+  });
+
+  $("favouritesTab").addEventListener("click", () => {
+    activeTab = "favourites";
+    renderLibrary();
+  });
+
+  $("clearHistory").addEventListener("click", () => {
+    if (!history.length) return;
+    if (confirm("Clear all recent download history?")) {
+      history = [];
+      saveStore();
+      renderLibrary();
+    }
+  });
+
+  // WhatsApp/local media picker
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1048576).toFixed(1) + " MB";
+  }
+
+  function clearSelectedFiles() {
+    selectedFiles.forEach(file => URL.revokeObjectURL(file.objectUrl));
+    selectedFiles = [];
+    $("fileList").replaceChildren();
+    $("clearFiles").hidden = true;
+    $("statusFiles").value = "";
+  }
+
+  $("statusFiles").addEventListener("change", event => {
+    clearSelectedFiles();
+
+    const files = Array.from(event.target.files || []);
+    files.forEach(file => {
+      if (!file.type.startsWith("image/") && !file.type.startsWith("video/")) return;
+
+      const objectUrl = URL.createObjectURL(file);
+      const item = { file, objectUrl };
+      selectedFiles.push(item);
+
+      const row = document.createElement("div");
+      row.className = "file-item";
+
+      let preview;
+      if (file.type.startsWith("image/")) {
+        preview = document.createElement("img");
+        preview.src = objectUrl;
+      } else {
+        preview = document.createElement("video");
+        preview.src = objectUrl;
+        preview.muted = true;
+      }
+      preview.className = "file-thumb";
+
+      const info = document.createElement("div");
+      info.className = "file-info";
+
+      const name = document.createElement("strong");
+      name.textContent = file.name;
+
+      const size = document.createElement("small");
+      size.textContent = formatSize(file.size);
+
+      info.append(name, size);
+
+      const save = document.createElement("button");
+      save.className = "file-download";
+      save.textContent = "Save";
+      save.addEventListener("click", () => {
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = file.name || "raa-status";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      });
+
+      row.append(preview, info, save);
+      $("fileList").appendChild(row);
+    });
+
+    $("clearFiles").hidden = selectedFiles.length === 0;
+  });
+
+  $("clearFiles").addEventListener("click", clearSelectedFiles);
+
+  // Share app
+  async function shareApp() {
+    const shareData = {
+      title: "R.A.A Reels",
+      text: "Try R.A.A Reels – Smart Media Hub",
+      url: APP_URL
+    };
+
+    if (navigator.share) {
+      try { await navigator.share(shareData); }
+      catch (error) {
+        if (error.name !== "AbortError") showStatus("Unable to share right now.");
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(APP_URL);
+        showStatus("Website link copied.", "success");
+      } catch {
+        showStatus(APP_URL);
+      }
+    }
+  }
+
+  $("shareBtn").addEventListener("click", shareApp);
+  $("bottomShare").addEventListener("click", shareApp);
+
+  // PWA installation
+  window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    installPrompt = event;
+  });
+
+  async function installApp() {
+    if (installPrompt) {
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+    } else if (window.matchMedia("(display-mode: standalone)").matches) {
+      showStatus("R.A.A Reels is already installed.");
+    } else {
+      showStatus("Use your browser menu and choose Add to Home screen.");
+    }
+  }
+
+  $("installBtn").addEventListener("click", installApp);
+  $("bottomInstall").addEventListener("click", installApp);
+
+  window.addEventListener("appinstalled", () => {
+    showStatus("R.A.A Reels installed successfully.", "success");
+  });
+
+  // Handle Instagram links shared from other apps
+  function readIncomingShare() {
+    const params = new URLSearchParams(window.location.search);
+    const shared = params.get("url") || params.get("text") || params.get("shared") || "";
+    if (!shared) return;
+
+    const match = shared.match(/https?:\/\/(?:www\.|m\.)?instagram\.com\/[^\s]+/i);
+    if (match) {
+      $("mediaUrl").value = match[0].replace(/[),]+$/, "");
+      showStatus("Instagram link received. Choose Video or Audio.");
+      $("mediaUrl").scrollIntoView({ behavior:"smooth", block:"center" });
+    }
+    history.replaceState({}, document.title, window.location.pathname);
+  }
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+
+  renderLibrary();
+  readIncomingShare();
+})();
+</script>
+</body>
+</html>
