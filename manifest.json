@@ -16,6 +16,10 @@
     "minimal-ui"
   ],
 
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+
   "orientation": "portrait",
   "background_color": "#09070e",
   "theme_color": "#09070e",
