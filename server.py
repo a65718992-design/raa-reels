@@ -1,17 +1,21 @@
 
+from __future__ import annotations
+
 import os
 import re
 import time
 import shutil
-import zipfile
-import tempfile
-import logging
 import secrets
+import logging
+import tempfile
+import zipfile
+import threading
+
 from pathlib import Path
-from threading import Lock
-from urllib.parse import urlparse
-from collections import deque
+from urllib.parse import urlsplit, urlunsplit
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+from typing import Literal
 
 import yt_dlp
 
@@ -20,81 +24,131 @@ from fastapi import (
     HTTPException,
     Request,
     Depends,
-    status,
 )
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
-    JSONResponse,
     PlainTextResponse,
+    RedirectResponse,
+    JSONResponse,
 )
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
-from pydantic import BaseModel, Field, HttpUrl
-from starlette.concurrency import run_in_threadpool
-from starlette.middleware.cors import CORSMiddleware
-from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.background import BackgroundTask
+from starlette.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
 
 
-# --------------------------------------------------
-# CONFIGURATION
-# --------------------------------------------------
+# ============================================================
+# R.A.A SMART MEDIA HUB — NEXUS BACKEND
+# A1 EXPRESS
+# ============================================================
 
 APP_NAME = "R.A.A Smart Media Hub"
 APP_VERSION = "3.0.0"
 
 BASE_DIR = Path(__file__).resolve().parent
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("raa-reels")
+MAX_FILE_SIZE = 250 * 1024 * 1024
+MAX_PLAYLIST_ITEMS = 30
+MAX_CONCURRENT_DOWNLOADS = 2
+DOWNLOAD_TIMEOUT = 240
 
-ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
+ALLOWED_QUALITIES = {
+    144, 240, 360, 480, 720, 1080, 1440, 2160
+}
 
-ALLOWED_ORIGINS = [
-    item.strip()
-    for item in os.getenv(
-        "ALLOWED_ORIGINS",
-        "https://raa-reels.onrender.com"
-    ).split(",")
-    if item.strip()
-]
+ALLOWED_BITRATES = {
+    64, 96, 128, 160, 192, 256, 320
+}
 
-MAX_CONCURRENT_DOWNLOADS = max(
-    1,
-    int(os.getenv("MAX_CONCURRENT_DOWNLOADS", "2"))
+ALLOWED_HOSTS = {
+    "instagram.com",
+    "www.instagram.com",
+    "m.instagram.com",
+}
+
+VIDEO_EXTENSIONS = {
+    ".mp4", ".mkv", ".webm", ".mov", ".m4v"
+}
+
+IMAGE_EXTENSIONS = {
+    ".jpg", ".jpeg", ".png", ".webp", ".avif"
+}
+
+AUDIO_EXTENSIONS = {
+    ".mp3"
+}
+
+
+# ============================================================
+# LOGGING
+# ============================================================
+
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s | RAA | %(levelname)s | %(message)s",
 )
 
-DOWNLOAD_TIMEOUT = 180
+logger = logging.getLogger("raa")
+
+
+# ============================================================
+# RUNTIME STATE
+# ============================================================
 
 download_semaphore = __import__("asyncio").Semaphore(
     MAX_CONCURRENT_DOWNLOADS
 )
 
-stats_lock = Lock()
+stats_lock = threading.Lock()
 
-stats = {
+STATS = {
     "requests": 0,
-    "downloads": 0,
-    "failed": 0,
+    "downloads_started": 0,
+    "downloads_completed": 0,
+    "downloads_failed": 0,
+    "active_downloads": 0,
     "started_at": time.time(),
-    "recent_requests": deque(maxlen=30),
 }
 
 
-# --------------------------------------------------
-# APP LIFECYCLE
-# --------------------------------------------------
+def update_stats(key: str, amount: int = 1) -> None:
+    with stats_lock:
+        STATS[key] = STATS.get(key, 0) + amount
+
+
+def stats_snapshot() -> dict:
+    with stats_lock:
+        result = dict(STATS)
+
+    result["uptime_seconds"] = int(
+        time.time() - STATS["started_at"]
+    )
+
+    return result
+
+
+# ============================================================
+# FASTAPI APP
+# ============================================================
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("%s started", APP_NAME)
+    logger.info(
+        "%s v%s starting",
+        APP_NAME,
+        APP_VERSION,
+    )
+
     yield
-    logger.info("%s stopped", APP_NAME)
+
+    logger.info("%s shutting down", APP_NAME)
 
 
 app = FastAPI(
-    title=APP_NAME,
+    title="R.A.A Reels NEXUS",
+    description="Lightweight Instagram media processing backend.",
     version=APP_VERSION,
     lifespan=lifespan,
     docs_url=None,
@@ -102,119 +156,92 @@ app = FastAPI(
 )
 
 
-# --------------------------------------------------
+# ============================================================
 # CORS
-# --------------------------------------------------
+# ============================================================
+
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "https://raa-reels.onrender.com",
+    ).split(",")
+    if origin.strip()
+]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
+    allow_origins=allowed_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 
-# --------------------------------------------------
-# SECURITY HEADERS + REQUEST STATS
-# --------------------------------------------------
+# ============================================================
+# SECURITY HEADERS + REQUEST COUNTER
+# ============================================================
 
-class SecurityMiddleware(BaseHTTPMiddleware):
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    update_stats("requests")
 
-    async def dispatch(self, request: Request, call_next):
+    response = await call_next(request)
 
-        with stats_lock:
-            stats["requests"] += 1
-            stats["recent_requests"].append({
-                "path": request.url.path,
-                "method": request.method,
-                "time": time.time(),
-            })
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
 
-        response = await call_next(request)
+    response.headers["Permissions-Policy"] = (
+        "camera=(), microphone=(), geolocation=()"
+    )
 
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = (
-            "camera=(), microphone=(), geolocation=()"
-        )
-        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
 
-        return response
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+
+    return response
 
 
-app.add_middleware(SecurityMiddleware)
-
-
-# --------------------------------------------------
-# FILE HELPERS
-# --------------------------------------------------
+# ============================================================
+# STATIC FILE HELPER
+# ============================================================
 
 def serve_file(
     filename: str,
-    media_type: str = "application/octet-stream",
+    media_type: str | None = None,
     cache_control: str = "public, max-age=3600",
 ):
     path = BASE_DIR / filename
 
     if not path.is_file():
-        raise HTTPException(status_code=404, detail="File not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Requested file not found.",
+        )
 
     return FileResponse(
-        path,
+        path=str(path),
         media_type=media_type,
-        headers={"Cache-Control": cache_control},
+        headers={
+            "Cache-Control": cache_control
+        },
     )
 
 
-# --------------------------------------------------
-# STATIC / PWA / SEO ROUTES
-# --------------------------------------------------
+# ============================================================
+# BASIC APP ROUTES
+# ============================================================
 
 @app.get("/", include_in_schema=False)
 async def homepage():
-    return serve_file("index.html", "text/html; charset=utf-8", "no-cache")
-
-
-@app.get("/share", include_in_schema=False)
-async def share_page():
-    return serve_file("index.html", "text/html; charset=utf-8", "no-cache")
-
-
-@app.get(
-    "/google7d127fb98c7d043a.html",
-    include_in_schema=False,
-)
-async def google_verification():
     return serve_file(
-        "google7d127fb98c7d043a.html",
+        "index.html",
         "text/html",
         "no-cache",
     )
-
-
-@app.get("/sitemap.xml", include_in_schema=False)
-async def sitemap():
-    return serve_file(
-        "sitemap.xml",
-        "application/xml",
-        "no-cache",
-    )
-
-
-@app.get("/robots.txt", include_in_schema=False)
-async def robots():
-    return serve_file(
-        "robots.txt",
-        "text/plain",
-        "no-cache",
-    )
-
-
-@app.get("/logo.png", include_in_schema=False)
-async def logo():
-    return serve_file("logo.png", "image/png")
 
 
 @app.get("/manifest.json", include_in_schema=False)
@@ -235,20 +262,107 @@ async def service_worker():
     )
 
 
-# --------------------------------------------------
-# REQUEST MODEL
-# --------------------------------------------------
+@app.get("/logo.png", include_in_schema=False)
+async def logo():
+    return serve_file("logo.png", "image/png")
 
-class DownloadRequest(BaseModel):
 
-    url: HttpUrl
+@app.get("/logo-192.png", include_in_schema=False)
+async def logo_192():
+    return serve_file("logo-192.png", "image/png")
 
-    media_type: str = Field(
-        default="video",
-        pattern="^(video|audio|photo)$",
+
+@app.get("/logo-512.png", include_in_schema=False)
+async def logo_512():
+    return serve_file("logo-512.png", "image/png")
+
+
+@app.get("/logo-maskable-512.png", include_in_schema=False)
+async def logo_maskable():
+    return serve_file("logo-maskable-512.png", "image/png")
+
+
+@app.get("/google7d127fb98c7d043a.html", include_in_schema=False)
+async def google_verification():
+    return serve_file(
+        "google7d127fb98c7d043a.html",
+        "text/html",
     )
 
-    quality: int = Field(default=1080, ge=144, le=4320)
+
+@app.get("/robots.txt", include_in_schema=False)
+async def robots():
+    path = BASE_DIR / "robots.txt"
+
+    if path.is_file():
+        return serve_file("robots.txt", "text/plain")
+
+    return PlainTextResponse(
+        "User-agent: *\n"
+        "Allow: /\n\n"
+        "Sitemap: https://raa-reels.onrender.com/sitemap.xml\n"
+    )
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+async def sitemap():
+    path = BASE_DIR / "sitemap.xml"
+
+    if path.is_file():
+        return serve_file(
+            "sitemap.xml",
+            "application/xml",
+        )
+
+    return PlainTextResponse(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        '<url><loc>https://raa-reels.onrender.com/</loc></url>'
+        '</urlset>',
+        media_type="application/xml",
+    )
+
+
+# ============================================================
+# ANDROID / PWA SHARE TARGET
+# ============================================================
+
+@app.get("/share", include_in_schema=False)
+async def receive_share(request: Request):
+    query = request.url.query
+
+    destination = "/"
+
+    if query:
+        destination += "?" + query
+
+    return RedirectResponse(
+        url=destination,
+        status_code=303,
+    )
+
+
+# ============================================================
+# REQUEST MODEL
+# ============================================================
+
+class DownloadRequest(BaseModel):
+    url: str = Field(
+        min_length=10,
+        max_length=2048,
+    )
+
+    media_type: Literal[
+        "video",
+        "photo",
+        "audio",
+    ] = "video"
+
+    quality: int = Field(
+        default=1080,
+        ge=144,
+        le=2160,
+    )
 
     audio_bitrate: int = Field(
         default=192,
@@ -257,25 +371,9 @@ class DownloadRequest(BaseModel):
     )
 
 
-ALLOWED_QUALITIES = {
-    144, 240, 360, 480, 720,
-    1080, 1440, 2160, 4320,
-}
-
-ALLOWED_BITRATES = {
-    64, 96, 128, 160, 192, 256, 320,
-}
-
-
-# --------------------------------------------------
+# ============================================================
 # INSTAGRAM URL VALIDATION
-# --------------------------------------------------
-
-INSTAGRAM_HOSTS = {
-    "instagram.com",
-    "www.instagram.com",
-    "m.instagram.com",
-}
+# ============================================================
 
 INSTAGRAM_PATH = re.compile(
     r"^/(?:reel|reels|p|tv)/[A-Za-z0-9_-]+/?$",
@@ -284,107 +382,111 @@ INSTAGRAM_PATH = re.compile(
 
 
 def validate_instagram_url(raw_url: str) -> str:
+    try:
+        parsed = urlsplit(raw_url.strip())
 
-    parsed = urlparse(raw_url.strip())
+        if parsed.scheme.lower() not in {"http", "https"}:
+            raise ValueError("Invalid URL scheme")
 
-    if parsed.scheme not in {"http", "https"}:
+        if parsed.hostname not in ALLOWED_HOSTS:
+            raise ValueError("Unsupported website")
+
+        if parsed.username or parsed.password:
+            raise ValueError("URL credentials are not allowed")
+
+        if parsed.port not in (None, 80, 443):
+            raise ValueError("Unsupported port")
+
+        if not INSTAGRAM_PATH.fullmatch(parsed.path):
+            raise ValueError("Unsupported Instagram link")
+
+        # Remove tracking parameters and normalize HTTPS.
+        clean_url = urlunsplit((
+            "https",
+            "www.instagram.com",
+            parsed.path.rstrip("/") + "/",
+            "",
+            "",
+        ))
+
+        return clean_url
+
+    except (ValueError, TypeError):
         raise HTTPException(
             status_code=400,
-            detail="Only valid Instagram links are supported.",
+            detail="Enter a valid public Instagram post or Reel URL.",
         )
 
-    if parsed.hostname not in INSTAGRAM_HOSTS:
-        raise HTTPException(
-            status_code=400,
-            detail="Please enter an Instagram link.",
-        )
 
-    if parsed.port not in (None, 80, 443):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid Instagram link.",
-        )
+# ============================================================
+# FFMPEG DETECTION
+# ============================================================
 
-    if parsed.username or parsed.password:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid Instagram link.",
-        )
+FFMPEG_PATH = shutil.which("ffmpeg")
+FFPROBE_PATH = shutil.which("ffprobe")
 
-    if not INSTAGRAM_PATH.fullmatch(parsed.path):
-        raise HTTPException(
-            status_code=400,
-            detail="Unsupported Instagram link format.",
-        )
-
-    return "https://www.instagram.com" + parsed.path
-
-
-# --------------------------------------------------
-# FFMPEG CHECK
-# --------------------------------------------------
 
 def ffmpeg_available() -> bool:
-    return shutil.which("ffmpeg") is not None
+    return bool(FFMPEG_PATH)
 
 
-# --------------------------------------------------
-# DOWNLOAD ERROR HANDLING
-# --------------------------------------------------
+# ============================================================
+# TEMP FILE MANAGEMENT
+# ============================================================
 
-def explain_download_error(error: Exception) -> str:
-
-    message = str(error).lower()
-
-    if "private" in message or "login" in message:
-        return (
-            "This content may be private or require Instagram login. "
-            "Only accessible public content is supported."
+def cleanup_directory(directory: str) -> None:
+    try:
+        shutil.rmtree(
+            directory,
+            ignore_errors=True,
         )
+    except Exception:
+        logger.exception("Temporary directory cleanup failed")
 
-    if "429" in message or "rate" in message:
-        return (
-            "Instagram temporarily limited requests. "
-            "Please wait and try again later."
-        )
 
-    if "unsupported url" in message:
-        return "This Instagram link is not supported."
+def safe_filename(value: str, fallback: str) -> str:
+    value = Path(value).name
 
-    if "ffmpeg" in message:
-        return "Media processing requires FFmpeg on the server."
-
-    return (
-        "Download failed. The Instagram content may be unavailable "
-        "or temporarily inaccessible."
+    value = re.sub(
+        r"[^A-Za-z0-9._-]+",
+        "_",
+        value,
     )
 
+    value = value.strip("._-")
 
-# --------------------------------------------------
-# OUTPUT FILE HELPERS
-# --------------------------------------------------
+    return value[:120] or fallback
 
-def get_media_files(folder: Path):
 
-    excluded_extensions = {
-        ".json",
-        ".description",
-        ".part",
-        ".ytdl",
-        ".temp",
-    }
+def find_media_files(
+    directory: str,
+    media_type: str,
+) -> list[Path]:
+
+    if media_type == "video":
+        allowed = VIDEO_EXTENSIONS
+
+    elif media_type == "photo":
+        allowed = IMAGE_EXTENSIONS
+
+    else:
+        allowed = AUDIO_EXTENSIONS
+
+    root = Path(directory)
 
     files = []
 
-    for path in folder.iterdir():
-
+    for path in root.rglob("*"):
         if not path.is_file():
             continue
 
-        if path.suffix.lower() in excluded_extensions:
+        if path.suffix.lower() not in allowed:
             continue
 
-        if path.name.endswith(".part"):
+        if path.stat().st_size <= 0:
+            continue
+
+        if path.stat().st_size > MAX_FILE_SIZE:
             continue
 
         files.append(path)
@@ -392,379 +494,520 @@ def get_media_files(folder: Path):
     return sorted(files)
 
 
-def create_carousel_zip(files, folder: Path):
+# ============================================================
+# YT-DLP CONFIGURATION
+# ============================================================
 
-    zip_path = folder / "raa-instagram-media.zip"
+def build_ytdlp_options(
+    output_directory: str,
+    payload: DownloadRequest,
+) -> dict:
 
-    with zipfile.ZipFile(
-        zip_path,
-        "w",
-        compression=zipfile.ZIP_DEFLATED,
-        compresslevel=3,
-    ) as archive:
+    output_template = str(
+        Path(output_directory) /
+        "%(title).80B_%(id)s.%(ext)s"
+    )
 
-        for index, file in enumerate(files, start=1):
+    options = {
+        "outtmpl": output_template,
 
-            safe_name = re.sub(
-                r"[^A-Za-z0-9._-]",
-                "_",
-                file.name,
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+
+        "noplaylist": False,
+        "playlistend": MAX_PLAYLIST_ITEMS,
+
+        "ignoreerrors": True,
+
+        "cachedir": False,
+
+        "restrictfilenames": True,
+
+        "socket_timeout": 20,
+
+        "retries": 2,
+        "fragment_retries": 2,
+        "extractor_retries": 2,
+
+        "concurrent_fragment_downloads": 2,
+
+        "max_filesize": MAX_FILE_SIZE,
+
+        "writethumbnail": False,
+        "writeinfojson": False,
+        "writesubtitles": False,
+        "writeautomaticsub": False,
+
+        "overwrites": True,
+        "continuedl": False,
+    }
+
+    if FFMPEG_PATH:
+        options["ffmpeg_location"] = FFMPEG_PATH
+
+    if payload.media_type == "video":
+
+        if ffmpeg_available():
+            options["format"] = (
+                f"bv*[height<={payload.quality}]+ba/"
+                f"b[height<={payload.quality}]/best"
             )
 
-            archive.write(
-                file,
-                arcname=f"media_{index}_{safe_name}",
+            options["merge_output_format"] = "mp4"
+
+        else:
+            options["format"] = (
+                f"best[height<={payload.quality}]/best"
             )
 
-    return zip_path
+    elif payload.media_type == "photo":
+
+        options["format"] = (
+            "best[ext=jpg]/"
+            "best[ext=webp]/"
+            "best[ext=png]/"
+            "best"
+        )
+
+    elif payload.media_type == "audio":
+
+        if not ffmpeg_available():
+            raise HTTPException(
+                status_code=503,
+                detail="Audio conversion requires FFmpeg on the server.",
+            )
+
+        options["format"] = "bestaudio/best"
+
+        options["postprocessors"] = [
+            {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": str(payload.audio_bitrate),
+            }
+        ]
+
+    return options
 
 
-# --------------------------------------------------
-# YT-DLP DOWNLOAD ENGINE
-# --------------------------------------------------
+# ============================================================
+# DOWNLOAD ENGINE
+# ============================================================
 
-def make_download(data: DownloadRequest):
+def create_download(
+    payload: DownloadRequest,
+) -> tuple[str, str, str, str]:
 
-    temp_dir = Path(
-        tempfile.mkdtemp(prefix="raa_download_")
+    temp_directory = tempfile.mkdtemp(
+        prefix="raa_nexus_"
     )
 
     try:
+        url = validate_instagram_url(payload.url)
 
-        url = validate_instagram_url(str(data.url))
-
-        if data.quality not in ALLOWED_QUALITIES:
+        if payload.quality not in ALLOWED_QUALITIES:
             raise HTTPException(
                 status_code=400,
                 detail="Unsupported video quality.",
             )
 
-        if data.audio_bitrate not in ALLOWED_BITRATES:
+        if payload.audio_bitrate not in ALLOWED_BITRATES:
             raise HTTPException(
                 status_code=400,
                 detail="Unsupported audio bitrate.",
             )
 
-        if data.media_type == "audio" and not ffmpeg_available():
-            raise HTTPException(
-                status_code=503,
-                detail="Audio conversion is temporarily unavailable.",
-            )
+        options = build_ytdlp_options(
+            temp_directory,
+            payload,
+        )
 
-        options = {
-            "outtmpl": str(temp_dir / "%(title).80s_%(id)s.%(ext)s"),
-            "quiet": True,
-            "no_warnings": True,
-            "noplaylist": False,
-            "ignoreerrors": False,
-            "restrictfilenames": True,
-            "windowsfilenames": True,
-            "socket_timeout": 25,
-            "retries": 2,
-            "fragment_retries": 2,
-            "extractor_retries": 1,
-            "cachedir": False,
-            "overwrites": True,
-        }
-
-        if data.media_type == "video":
-
-            options.update({
-                "format": (
-                    f"bestvideo[height<={data.quality}]"
-                    "+bestaudio/"
-                    f"best[height<={data.quality}]"
-                    "/best"
-                ),
-                "merge_output_format": "mp4",
-            })
-
-        elif data.media_type == "audio":
-
-            options.update({
-                "format": "bestaudio/best",
-                "postprocessors": [{
-                    "key": "FFmpegExtractAudio",
-                    "preferredcodec": "mp3",
-                    "preferredquality": str(data.audio_bitrate),
-                }],
-            })
-
-        elif data.media_type == "photo":
-
-            options.update({
-                "format": "best",
-                "writethumbnail": False,
-            })
+        logger.info(
+            "Starting %s extraction",
+            payload.media_type,
+        )
 
         with yt_dlp.YoutubeDL(options) as downloader:
-
             downloader.download([url])
 
-        files = get_media_files(temp_dir)
+        files = find_media_files(
+            temp_directory,
+            payload.media_type,
+        )
 
         if not files:
-            raise RuntimeError("No downloadable media was returned.")
+            raise RuntimeError(
+                "No supported media files were produced."
+            )
 
-        if data.media_type == "photo":
+        # One file: send directly.
+        if len(files) == 1:
+            selected = files[0]
 
-            image_extensions = {
-                ".jpg", ".jpeg", ".png", ".webp",
-            }
+            download_name = safe_filename(
+                selected.name,
+                "RAA_Download" + selected.suffix,
+            )
 
-            files = [
-                file for file in files
-                if file.suffix.lower() in image_extensions
-            ]
+            return (
+                str(selected),
+                temp_directory,
+                download_name,
+                payload.media_type,
+            )
 
-            if not files:
-                raise RuntimeError("No photo files were found.")
+        # Multiple photos/videos/audio files:
+        # package them into one ZIP.
+        zip_path = Path(temp_directory) / "RAA_Media.zip"
 
-        if len(files) > 1:
+        with zipfile.ZipFile(
+            zip_path,
+            mode="w",
+            compression=zipfile.ZIP_STORED,
+            allowZip64=True,
+        ) as archive:
 
-            output_file = create_carousel_zip(files, temp_dir)
+            for index, file_path in enumerate(files, start=1):
+                archive_name = (
+                    f"{index:02d}_"
+                    f"{safe_filename(file_path.name, 'media')}"
+                )
 
-            download_name = "RAA_Instagram_Carousel.zip"
-            content_type = "application/zip"
+                archive.write(
+                    file_path,
+                    arcname=archive_name,
+                )
 
-        else:
+        if zip_path.stat().st_size > MAX_FILE_SIZE:
+            raise RuntimeError(
+                "Combined download exceeds the server limit."
+            )
 
-            output_file = files[0]
+        return (
+            str(zip_path),
+            temp_directory,
+            "RAA_Media.zip",
+            "zip",
+        )
 
-            download_name = output_file.name
+    except HTTPException:
+        cleanup_directory(temp_directory)
+        raise
 
-            extension = output_file.suffix.lower()
+    except Exception as error:
+        logger.warning(
+            "Media extraction failed: %s",
+            type(error).__name__,
+        )
 
-            content_types = {
-                ".mp4": "video/mp4",
-                ".m4v": "video/mp4",
-                ".mp3": "audio/mpeg",
+        cleanup_directory(temp_directory)
+
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "Instagram could not provide this media. "
+                "The post may be private, unavailable, "
+                "unsupported, or temporarily rate-limited."
+            ),
+        )
+
+
+# ============================================================
+# DOWNLOAD API
+# ============================================================
+
+@app.post("/api/download")
+async def download_media(
+    payload: DownloadRequest,
+):
+
+    update_stats("downloads_started")
+    update_stats("active_downloads")
+
+    acquired = False
+
+    try:
+        try:
+            await __import__("asyncio").wait_for(
+                download_semaphore.acquire(),
+                timeout=10,
+            )
+            acquired = True
+
+        except TimeoutError:
+            raise HTTPException(
+                status_code=429,
+                detail="Download server is busy. Please try again shortly.",
+            )
+
+        result = await run_in_threadpool(
+            create_download,
+            payload,
+        )
+
+        file_path, temp_directory, filename, media_type = result
+
+        if media_type == "zip":
+            response_type = "application/zip"
+
+        elif media_type == "audio":
+            response_type = "audio/mpeg"
+
+        elif media_type == "photo":
+            extension = Path(file_path).suffix.lower()
+
+            response_type = {
                 ".jpg": "image/jpeg",
                 ".jpeg": "image/jpeg",
                 ".png": "image/png",
                 ".webp": "image/webp",
-            }
+                ".avif": "image/avif",
+            }.get(extension, "application/octet-stream")
 
-            content_type = content_types.get(
-                extension,
-                "application/octet-stream",
-            )
+        else:
+            response_type = "video/mp4"
 
-        with stats_lock:
-            stats["downloads"] += 1
+        update_stats("downloads_completed")
 
         return FileResponse(
-            path=output_file,
-            media_type=content_type,
-            filename=download_name,
+            path=file_path,
+            media_type=response_type,
+            filename=filename,
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
             background=BackgroundTask(
-                shutil.rmtree,
-                temp_dir,
-                ignore_errors=True,
+                cleanup_directory,
+                temp_directory,
             ),
         )
 
     except HTTPException:
-        shutil.rmtree(temp_dir, ignore_errors=True)
+        update_stats("downloads_failed")
         raise
 
-    except Exception as error:
+    except Exception:
+        update_stats("downloads_failed")
 
-        logger.exception("Download failed")
-
-        shutil.rmtree(temp_dir, ignore_errors=True)
-
-        with stats_lock:
-            stats["failed"] += 1
+        logger.exception("Unexpected download API error")
 
         raise HTTPException(
-            status_code=502,
-            detail=explain_download_error(error),
+            status_code=500,
+            detail="An unexpected server error occurred.",
         )
 
+    finally:
+        if acquired:
+            download_semaphore.release()
 
-# --------------------------------------------------
-# DOWNLOAD API
-# --------------------------------------------------
-
-@app.post("/api/download")
-async def download_media(data: DownloadRequest):
-
-    async with download_semaphore:
-
-        return await run_in_threadpool(
-            make_download,
-            data,
-        )
+        update_stats("active_downloads", -1)
 
 
-# --------------------------------------------------
-# YOUTUBE DISABLED
-# --------------------------------------------------
-
-@app.post("/api/youtube")
-async def youtube_disabled():
-
-    raise HTTPException(
-        status_code=403,
-        detail="YouTube downloading is not supported.",
-    )
-
-
-# --------------------------------------------------
-# HEALTH / STATUS
-# --------------------------------------------------
+# ============================================================
+# HEALTH AND STATUS
+# ============================================================
 
 @app.get("/health")
 async def health():
-
     return {
         "status": "ok",
-        "app": APP_NAME,
+        "application": APP_NAME,
         "version": APP_VERSION,
     }
 
 
 @app.get("/api/status")
 async def api_status():
-
     return {
-        "status": "online",
+        "application": APP_NAME,
         "version": APP_VERSION,
-        "features": {
-            "instagram_video": True,
-            "instagram_audio": True,
-            "instagram_photo": True,
-            "instagram_carousel": True,
-            "youtube": False,
-        },
-        "ffmpeg": ffmpeg_available(),
+        "status": "online",
+        "ffmpeg_available": ffmpeg_available(),
+        "ffprobe_available": bool(FFPROBE_PATH),
+        "supported_media": [
+            "video",
+            "photo",
+            "audio",
+            "carousel_zip",
+        ],
+        "maximum_file_size_mb": MAX_FILE_SIZE // (1024 * 1024),
+        "maximum_concurrent_downloads": MAX_CONCURRENT_DOWNLOADS,
     }
 
 
-# --------------------------------------------------
+# ============================================================
 # ADMIN AUTHENTICATION
-# --------------------------------------------------
+# ============================================================
 
-security = HTTPBasic()
+admin_security = HTTPBasic(auto_error=False)
+
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 
 
-def verify_admin(
-    credentials: HTTPBasicCredentials = Depends(security),
+def require_admin(
+    credentials: HTTPBasicCredentials | None = Depends(admin_security),
 ):
-
     if not ADMIN_USERNAME or not ADMIN_PASSWORD:
         raise HTTPException(
-            status_code=503,
-            detail="Admin credentials are not configured.",
+            status_code=404,
+            detail="Not found.",
         )
 
-    valid_username = secrets.compare_digest(
-        credentials.username,
-        ADMIN_USERNAME,
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            headers={"WWW-Authenticate": "Basic"},
+            detail="Authentication required.",
+        )
+
+    valid_user = secrets.compare_digest(
+        credentials.username.encode(),
+        ADMIN_USERNAME.encode(),
     )
 
     valid_password = secrets.compare_digest(
-        credentials.password,
-        ADMIN_PASSWORD,
+        credentials.password.encode(),
+        ADMIN_PASSWORD.encode(),
     )
 
-    if not (valid_username and valid_password):
-
+    if not (valid_user and valid_password):
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid admin credentials.",
+            status_code=401,
             headers={"WWW-Authenticate": "Basic"},
+            detail="Invalid credentials.",
         )
 
-    return credentials.username
+    return True
 
 
-# --------------------------------------------------
+# ============================================================
 # ADMIN DASHBOARD
-# --------------------------------------------------
+# ============================================================
 
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_dashboard(
-    username: str = Depends(verify_admin),
+    _: bool = Depends(require_admin),
 ):
 
-    return HTMLResponse("""
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>R.A.A Admin</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;padding:24px;background:#09070e;color:#fff;
-font-family:Arial,sans-serif}
-main{max-width:850px;margin:auto}
-h1{color:#d6b46a}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);
-gap:14px;margin-top:24px}
-.card{padding:22px;border:1px solid #33263f;
-border-radius:16px;background:#15101d}
-.value{font-size:30px;font-weight:bold;margin-top:12px}
-small{color:#b8a9c6}
-button{background:#6e3ca0;color:white;border:0;
-padding:12px 18px;border-radius:9px;margin-top:20px}
-@media(min-width:650px){.grid{grid-template-columns:repeat(4,1fr)}}
-</style>
-</head>
-<body>
-<main>
-<h1>R.A.A Reels — Admin</h1>
-<small>Private server dashboard</small>
-<div class="grid">
-<div class="card">Requests<div class="value" id="requests">—</div></div>
-<div class="card">Downloads<div class="value" id="downloads">—</div></div>
-<div class="card">Failed<div class="value" id="failed">—</div></div>
-<div class="card">Uptime<div class="value" id="uptime">—</div></div>
-</div>
-<button onclick="loadStats()">Refresh stats</button>
-</main>
-<script>
-async function loadStats(){
-try{
-const response=await fetch('/admin/stats',{cache:'no-store'});
-if(!response.ok)throw new Error('Unable to load stats');
-const data=await response.json();
-document.getElementById('requests').textContent=data.requests;
-document.getElementById('downloads').textContent=data.downloads;
-document.getElementById('failed').textContent=data.failed;
-document.getElementById('uptime').textContent=data.uptime+'s';
-}catch(error){
-document.getElementById('uptime').textContent='Error';
-}
-}
-loadStats();
-</script>
-</body>
-</html>
-""")
+    return HTMLResponse(
+        """
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <meta name="theme-color" content="#09070e">
+        <title>R.A.A Admin</title>
+        <style>
+        *{box-sizing:border-box}
+        body{
+          margin:0;padding:25px;
+          background:#09070e;color:#fff;
+          font-family:system-ui,sans-serif
+        }
+        main{max-width:650px;margin:auto}
+        h1{color:#e8c77e}
+        .grid{
+          display:grid;
+          grid-template-columns:repeat(2,1fr);
+          gap:12px
+        }
+        .card{
+          background:#191321;border:1px solid #392b48;
+          border-radius:15px;padding:18px
+        }
+        .value{font-size:25px;font-weight:900}
+        .label{color:#b6a9c1;font-size:12px}
+        button{
+          background:#7138a9;color:white;border:0;
+          border-radius:10px;padding:12px 18px;
+          margin:15px 0
+        }
+        pre{
+          white-space:pre-wrap;overflow-wrap:anywhere;
+          background:#191321;padding:15px;border-radius:12px
+        }
+        </style>
+        </head>
+        <body>
+        <main>
+          <h1>R.A.A NEXUS ADMIN</h1>
+          <p>Private server dashboard</p>
+          <button onclick="loadStats()">Refresh statistics</button>
+          <div class="grid" id="stats"></div>
+          <h3>Server information</h3>
+          <pre id="info">Loading...</pre>
+        </main>
+        <script>
+        async function loadStats(){
+          try{
+            const [a,b]=await Promise.all([
+              fetch('/admin/stats',{cache:'no-store'}),
+              fetch('/api/status',{cache:'no-store'})
+            ]);
+            if(!a.ok||!b.ok)throw new Error('Request failed');
+            const stats=await a.json();
+            const status=await b.json();
+
+            const items=[
+              ['Requests',stats.requests],
+              ['Downloads started',stats.downloads_started],
+              ['Completed',stats.downloads_completed],
+              ['Failed',stats.downloads_failed],
+              ['Active downloads',stats.active_downloads],
+              ['Uptime seconds',stats.uptime_seconds]
+            ];
+
+            const grid=document.getElementById('stats');
+            grid.replaceChildren();
+
+            for(const [label,value] of items){
+              const card=document.createElement('div');
+              card.className='card';
+
+              const number=document.createElement('div');
+              number.className='value';
+              number.textContent=String(value);
+
+              const caption=document.createElement('div');
+              caption.className='label';
+              caption.textContent=label;
+
+              card.append(number,caption);
+              grid.append(card);
+            }
+
+            document.getElementById('info').textContent=
+              JSON.stringify(status,null,2);
+
+          }catch(error){
+            document.getElementById('info').textContent=
+              'Unable to load dashboard information.';
+          }
+        }
+        loadStats();
+        </script>
+        </body>
+        </html>
+        """
+    )
 
 
 @app.get("/admin/stats")
 async def admin_stats(
-    username: str = Depends(verify_admin),
+    _: bool = Depends(require_admin),
 ):
-
-    with stats_lock:
-
-        uptime = int(time.time() - stats["started_at"])
-
-        return {
-            "requests": stats["requests"],
-            "downloads": stats["downloads"],
-            "failed": stats["failed"],
-            "uptime": uptime,
-            "recent_requests": list(stats["recent_requests"]),
-        }
+    return stats_snapshot()
 
 
-# --------------------------------------------------
+# ============================================================
 # END
-# --------------------------------------------------
+# ============================================================
+
+logger.info(
+    "R.A.A NEXUS backend module loaded: %s",
+    APP_VERSION,
+)
