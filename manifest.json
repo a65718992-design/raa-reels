@@ -3,22 +3,87 @@
   "id": "/",
   "name": "R.A.A Smart Media Hub",
   "short_name": "R.A.A Reels",
-  "description": "R.A.A Smart Media Hub - simple, private media tools.",
-  "start_url": "/",
+  "description": "R.A.A Smart Media Hub by A1 Express. A lightweight mobile media utility for accessible Instagram photos, videos and audio.",
+  "lang": "en",
+  "dir": "ltr",
+
+  "start_url": "/?source=pwa",
   "scope": "/",
+
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+
   "orientation": "portrait",
   "background_color": "#09070e",
   "theme_color": "#09070e",
-  "categories": ["utilities", "video", "entertainment"],
+
+  "categories": [
+    "utilities",
+    "video",
+    "entertainment"
+  ],
+
+  "prefer_related_applications": false,
+
   "icons": [
     {
       "src": "/logo.png",
       "sizes": "any",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
+
+  "shortcuts": [
+    {
+      "name": "Open Downloader",
+      "short_name": "Downloader",
+      "description": "Open Instagram media downloader",
+      "url": "/?action=download",
+      "icons": [
+        {
+          "src": "/logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Open History",
+      "short_name": "History",
+      "description": "View recent download history",
+      "url": "/?action=history",
+      "icons": [
+        {
+          "src": "/logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+
   "share_target": {
     "action": "/share",
     "method": "GET",
