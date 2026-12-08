@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -315,6 +314,61 @@
       cursor: pointer;
     }
 
+    /* WhatsApp Status picker */
+    .wa-note {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      margin: -5px 0 14px;
+    }
+
+    .wa-preview-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .wa-file-card {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+    }
+
+    .wa-file-card img,
+    .wa-file-card video {
+      display: block;
+      width: 100%;
+      max-height: 320px;
+      object-fit: contain;
+      background: #08070b;
+      border-radius: 9px;
+      margin-bottom: 10px;
+    }
+
+    .wa-file-name {
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+      margin-bottom: 10px;
+    }
+
+    .wa-file-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .wa-file-actions button {
+      flex: 1;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid #65458c;
+      background: #2b2038;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     footer {
       text-align: center;
       color: #82798e;
@@ -409,12 +463,43 @@
         </div>
         <div class="platform">
           <strong>WhatsApp Status</strong>
-          <small class="future">Future upgrade</small>
+          <small class="future">Manual Photo & Video Selection</small>
         </div>
         <div class="platform">
           <strong>Facebook</strong>
           <small class="future">Future upgrade</small>
         </div>
+      </div>
+    </section>
+
+    <!-- WhatsApp Status: files are selected locally and are not uploaded to the server -->
+    <section class="card" id="whatsappStatusCard">
+      <h2 class="section-title">WhatsApp <span>Status Saver</span></h2>
+      <p class="wa-note">
+        Select status photos or videos available on your phone. Preview each file
+        and save it to your device. Only select media you own or have permission to save.
+      </p>
+
+      <input
+        type="file"
+        id="statusFileInput"
+        accept="image/*,video/*"
+        multiple
+        hidden
+      >
+
+      <div class="actions">
+        <button class="btn primary" id="chooseStatusBtn" type="button">
+          Choose Photos / Videos
+        </button>
+        <button class="btn outline" id="clearStatusBtn" type="button">
+          Clear Selection
+        </button>
+      </div>
+
+      <div id="statusFileMessage" class="status" role="status" aria-live="polite"></div>
+      <div id="statusPreviewList" class="wa-preview-list">
+        <div class="empty">No status files selected yet.</div>
       </div>
     </section>
 
@@ -917,6 +1002,138 @@
       }
     }
 
+    /* WhatsApp Status local file selection */
+    const statusFiles = [];
+    const statusInput = $("statusFileInput");
+    const statusPreviewList = $("statusPreviewList");
+    const statusFileMessage = $("statusFileMessage");
+
+    $("chooseStatusBtn").addEventListener("click", () => {
+      statusInput.click();
+    });
+
+    statusInput.addEventListener("change", () => {
+      const selected = Array.from(statusInput.files || []);
+      let addedCount = 0;
+
+      selected.forEach(file => {
+        if (!file.type.startsWith("image/") &&
+            !file.type.startsWith("video/")) {
+          return;
+        }
+
+        const alreadyAdded = statusFiles.some(item =>
+          item.file.name === file.name &&
+          item.file.size === file.size &&
+          item.file.lastModified === file.lastModified
+        );
+
+        if (!alreadyAdded) {
+          statusFiles.push({
+            file,
+            previewUrl: URL.createObjectURL(file)
+          });
+          addedCount++;
+        }
+      });
+
+      statusInput.value = "";
+      renderStatusFiles();
+
+      statusFileMessage.className = "status show";
+      statusFileMessage.textContent = addedCount
+        ? addedCount + " file(s) added. Preview and save below."
+        : "No new supported photo or video files were selected.";
+    });
+
+    function renderStatusFiles() {
+      statusPreviewList.replaceChildren();
+
+      if (!statusFiles.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No status files selected yet.";
+        statusPreviewList.appendChild(empty);
+        return;
+      }
+
+      statusFiles.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "wa-file-card";
+
+        let preview;
+
+        if (item.file.type.startsWith("video/")) {
+          preview = document.createElement("video");
+          preview.controls = true;
+          preview.preload = "metadata";
+        } else {
+          preview = document.createElement("img");
+          preview.alt = "Selected status photo";
+          preview.loading = "lazy";
+        }
+
+        preview.src = item.previewUrl;
+
+        const name = document.createElement("div");
+        name.className = "wa-file-name";
+        name.textContent = item.file.name;
+
+        const actions = document.createElement("div");
+        actions.className = "wa-file-actions";
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.textContent = "Save to Device";
+        saveBtn.addEventListener("click", () => saveStatusFile(index));
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.textContent = "Remove";
+        removeBtn.addEventListener("click", () => {
+          URL.revokeObjectURL(item.previewUrl);
+          statusFiles.splice(index, 1);
+          renderStatusFiles();
+          statusFileMessage.className = "status show";
+          statusFileMessage.textContent = "File removed from selection.";
+        });
+
+        actions.append(saveBtn, removeBtn);
+        card.append(preview, name, actions);
+        statusPreviewList.appendChild(card);
+      });
+    }
+
+    function saveStatusFile(index) {
+      const item = statusFiles[index];
+      if (!item) return;
+
+      const link = document.createElement("a");
+      link.href = item.previewUrl;
+      link.download = item.file.name || "raa-status-media";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      statusFileMessage.className = "status show success";
+      statusFileMessage.textContent =
+        "Save requested for " + item.file.name +
+        ". Check your Downloads folder.";
+    }
+
+    $("clearStatusBtn").addEventListener("click", () => {
+      statusFiles.forEach(item => URL.revokeObjectURL(item.previewUrl));
+      statusFiles.length = 0;
+      renderStatusFiles();
+
+      statusFileMessage.className = "status";
+      statusFileMessage.textContent = "";
+    });
+
+    window.addEventListener("pagehide", () => {
+      statusFiles.forEach(item => URL.revokeObjectURL(item.previewUrl));
+    });
+
     if ("serviceWorker" in navigator && location.protocol === "https:") {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("/sw.js").catch(error => {
@@ -926,6 +1143,7 @@
     }
 
     renderMedia();
+    renderStatusFiles();
     readIncomingShare();
   </script>
 </body>
