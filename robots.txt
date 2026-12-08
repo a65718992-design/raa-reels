@@ -1,0 +1,5 @@
+
+User-agent: *
+Allow: /
+
+Sitemap: https://raa-reels.onrender.com/sitemap.xml
