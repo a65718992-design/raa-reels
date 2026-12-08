@@ -2,13 +2,13 @@
 "use strict";
 
 /* =====================================================
-   R.A.A REELS — NEXUS SERVICE WORKER V10
+   R.A.A REELS — NEXUS SERVICE WORKER V10.1
    A1 EXPRESS
    Lightweight • Secure • Offline App Shell
    ===================================================== */
 
 const CONFIG = Object.freeze({
-  VERSION: "v10",
+  VERSION: "v10.1",
   PREFIX: "raa-smart-hub-",
 
   NETWORK_TIMEOUT: 8000,
@@ -57,10 +57,11 @@ function isPrivatePath(pathname) {
 
 function isSafeResponse(response) {
   if (!response || !response.ok) return false;
-
   if (response.type !== "basic") return false;
 
-  if (response.headers.has("Set-Cookie")) return false;
+  if (response.headers.has("Set-Cookie")) {
+    return false;
+  }
 
   const cacheControl =
     response.headers.get("Cache-Control") || "";
@@ -69,10 +70,10 @@ function isSafeResponse(response) {
     return false;
   }
 
-  const contentDisposition =
+  const disposition =
     response.headers.get("Content-Disposition") || "";
 
-  if (/attachment/i.test(contentDisposition)) {
+  if (/attachment/i.test(disposition)) {
     return false;
   }
 
@@ -98,17 +99,12 @@ function isSafeStaticRequest(request, url) {
 
 function isCacheableRequest(request, url) {
   if (request.method !== "GET") return false;
-
   if (!isSameOrigin(url)) return false;
-
   if (url.search || url.hash) return false;
-
   if (isPrivatePath(url.pathname)) return false;
 
   if (request.headers.has("Range")) return false;
-
   if (request.headers.has("Authorization")) return false;
-
   if (request.headers.has("Cookie")) return false;
 
   return true;
@@ -163,7 +159,6 @@ async function storeResponse(cacheName, request, response) {
 
 async function removeOldCaches() {
   const names = await caches.keys();
-
   const currentCaches = Object.values(CACHE);
 
   await Promise.all(
@@ -215,6 +210,7 @@ function offlineResponse() {
       <title>R.A.A Reels — Offline</title>
       <style>
         * { box-sizing: border-box; }
+
         body {
           margin: 0;
           min-height: 100vh;
@@ -226,9 +222,16 @@ function offlineResponse() {
           text-align: center;
           padding: 24px;
         }
+
         main { max-width: 380px; }
+
         h1 { color: #b58aff; }
-        p { color: #bbb; line-height: 1.6; }
+
+        p {
+          color: #bbb;
+          line-height: 1.6;
+        }
+
         button {
           padding: 13px 24px;
           border: 0;
@@ -292,8 +295,7 @@ self.addEventListener("install", event => {
 
       await self.skipWaiting();
 
-      console.info("[RAA] NEXUS V10 installed.");
-
+      console.info("[RAA] NEXUS V10.1 installed.");
     })()
   );
 });
@@ -310,8 +312,7 @@ self.addEventListener("activate", event => {
 
       await self.clients.claim();
 
-      console.info("[RAA] NEXUS V10 activated.");
-
+      console.info("[RAA] NEXUS V10.1 activated.");
     })()
   );
 });
@@ -361,26 +362,26 @@ async function handleNavigation(request) {
    STATIC FILES — STALE WHILE REVALIDATE
    ===================================================== */
 
-async function handleStatic(request) {
+async function handleStatic(request, event) {
   const cache = await caches.open(CACHE.STATIC);
-
   const cached = await cache.match(request);
 
   if (cached) {
-    // Refresh safely in the background.
-    const refresh = fetch(request)
+    const refresh = fetchWithTimeout(request)
       .then(response =>
         storeResponse(CACHE.STATIC, request, response)
       )
-      .catch(error => {
+      .catch(() => {
         console.warn("[RAA] Background refresh failed.");
       });
+
+    event.waitUntil(refresh);
 
     return cached;
   }
 
   try {
-    const response = await fetch(request);
+    const response = await fetchWithTimeout(request);
 
     await storeResponse(
       CACHE.STATIC,
@@ -417,7 +418,6 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
 
   if (!isSameOrigin(url)) return;
-
   if (isPrivatePath(url.pathname)) return;
 
   if (
@@ -428,10 +428,9 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Never cache query-bearing requests.
+  // Query-bearing requests must bypass the service worker.
   if (url.search || url.hash) return;
 
-  // Navigation requests.
   if (request.mode === "navigate") {
     event.respondWith(
       handleNavigation(request)
@@ -439,10 +438,9 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Only known static assets.
   if (isSafeStaticRequest(request, url)) {
     event.respondWith(
-      handleStatic(request)
+      handleStatic(request, event)
     );
   }
 });
@@ -480,7 +478,6 @@ self.addEventListener("message", event => {
         );
 
         console.info("[RAA] App caches cleared.");
-
       })()
     );
   }
