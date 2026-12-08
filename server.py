@@ -122,6 +122,13 @@ def get_sitemap():
     return serve_file("sitemap.xml", "application/xml", "no-cache")
 
 
+# Robots.txt endpoint for search-engine crawling.
+# Keep robots.txt in the same repository root as server.py.
+@app.get("/robots.txt")
+def get_robots():
+    return serve_file("robots.txt", "text/plain", "no-cache")
+
+
 @app.get("/logo.png")
 def get_logo():
     return serve_file("logo.png", "image/png", "public, max-age=86400")
